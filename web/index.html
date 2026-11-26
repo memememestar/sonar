@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b0f14">
+<title>SoundScope</title>
+<style>
+:root{--bg:#0b0f14;--panel:#121821;--line:#223040;--fg:#d9e3ee;--dim:#7d8fa3;--accent:#4fd1c5;--warn:#f6ad55;--rec:#f56565;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.4 -apple-system,system-ui,"Segoe UI",sans-serif}
+body{padding:env(safe-area-inset-top,0px) max(12px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));max-width:1100px;margin:0 auto}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:10px 0 4px;flex-wrap:wrap}
+h1{font-size:18px;margin:0;letter-spacing:.02em}
+#stats{font:12px var(--mono);color:var(--dim)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin:8px 0;overflow:hidden}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.07em}
+.ph b{color:var(--fg);font:600 13px var(--mono);text-transform:none;letter-spacing:0;text-align:right}
+canvas{display:block;width:100%;touch-action:none}
+#spec{height:32vh;min-height:190px}
+#sgram{height:28vh;min-height:150px}
+#echo{height:26vh;min-height:170px}
+.row{display:flex;flex-wrap:wrap;gap:8px 12px;padding:8px 10px;align-items:center}
+.top{padding:4px 0}
+button{font:600 14px system-ui,sans-serif;background:#1c2633;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer}
+button.primary{background:var(--accent);color:#04201d;border-color:var(--accent)}
+button.on{background:var(--rec);border-color:var(--rec);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+label{font-size:13px;color:var(--dim);display:flex;align-items:center;gap:6px}
+select,input[type=number]{font:14px var(--mono);background:#0d131b;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px;min-height:36px}
+input[type=number]{width:86px}
+input[type=range]{width:110px}
+#msg{font-size:13px;color:var(--warn);min-height:1.2em;padding:2px 0}
+#msg.ok{color:var(--dim)}
+.note{font-size:12px;color:var(--dim);padding:0 10px 10px;margin:0}
+</style>
+</head>
+<body>
+<header><h1>SoundScope</h1><div id="stats">mic off</div></header>
+<div class="row top">
+  <button id="btnStart" class="primary">Start mic</button>
+  <button id="btnRec" disabled>● Record WAV</button>
+  <button id="btnFreeze" disabled>Freeze</button>
+</div>
+<div id="msg" class="ok">Tap “Start mic” and allow microphone access. Voice processing (echo cancel, noise suppression, auto gain) is requested OFF.</div>
+
+<section class="panel">
+  <div class="ph"><span>Spectrum · dBFS</span><b id="peak">–</b></div>
+  <canvas id="spec"></canvas>
+  <div class="row">
+    <label>FFT <select id="fft"><option>1024</option><option>2048</option><option>4096</option><option selected>8192</option><option>16384</option><option>32768</option></select></label>
+    <label>Axis <select id="axis"><option value="log">Log</option><option value="lin">Linear</option></select></label>
+    <label>Floor <select id="floor"><option>-160</option><option selected>-140</option><option>-120</option><option>-100</option><option>-80</option></select></label>
+    <label>Smooth <input id="smooth" type="range" min="0" max="0.97" step="0.01" value="0.6"></label>
+    <label><input id="hold" type="checkbox"> Peak hold</label>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="ph"><span>Spectrogram</span><b id="sgInfo"></b></div>
+  <canvas id="sgram"></canvas>
+</section>
+
+<section class="panel">
+  <div class="ph"><span>Chirp ping · echo profile</span><b id="pingInfo">–</b></div>
+  <div class="row">
+    <label>f0 <input id="f0" type="number" value="2000" min="20" step="100"> Hz</label>
+    <label>f1 <input id="f1" type="number" value="20000" min="20" step="100"> Hz</label>
+    <label>Length <input id="dur" type="number" value="20" min="1" max="1000"> ms</label>
+    <label>Range <input id="range" type="number" value="6" min="0.5" max="40" step="0.5"> m</label>
+    <label>Preset <select id="preset"><option value="">–</option><option value="2000,20000,20">Audible 2–20 kHz</option><option value="17000,22000,40">Near-ultrasonic 17–22 kHz</option><option value="300,6000,50">Low 0.3–6 kHz (penetrates more)</option></select></label>
+  </div>
+  <div class="row">
+    <button id="btnPing" disabled>Ping</button>
+    <button id="btnAuto" disabled>Auto ping</button>
+    <button id="btnTone" disabled>Tone at f0</button>
+    <button id="btnSavePing" disabled>Save last ping</button>
+  </div>
+  <canvas id="echo"></canvas>
+  <p class="note">The phone plays a linear chirp f0→f1 through its speaker while recording, then cross-correlates (matched filter) the mic signal with the chirp. 0 m is the direct speaker→mic path; peaks to the right are echoes, at one-way distance = c·Δt/2 (c = 343 m/s). Range resolution ≈ c / (2·bandwidth). “Save last ping” writes a stereo WAV: left = mic, right = the reference chirp, sample-aligned, for offline analysis with analyze.py.</p>
+</section>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const C_SOUND = 343;
+const RING = 1 << 20;                 // ~21.8 s at 48 kHz
+const ring = new Float32Array(RING);
+let lastFrame = 0;                    // absolute AudioContext frame just after the newest sample
+let ctx = null, stream = null, src = null, cap = null, sink = null, sr = 48000;
+let running = false, frozen = false;
+let recording = false, recChunks = [], recLen = 0, recStart = 0;
+let tone = null, autoPing = false, pingBusy = false, lastPing = null;
+const dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+
+function msg(t, ok) { const m = $("msg"); m.textContent = t; m.className = ok ? "ok" : ""; }
+
+/* ---------------- capture ---------------- */
+const WORKLET = `
+class Cap extends AudioWorkletProcessor {
+  constructor(){ super(); this.buf = new Float32Array(2048); this.n = 0; this.f = 0; }
+  process(inputs){
+    const ch = inputs[0] && inputs[0][0];
+    if (ch) {
+      if (this.n === 0) this.f = currentFrame;
+      this.buf.set(ch, this.n); this.n += ch.length;
+      if (this.n >= 1024) { const d = this.buf.slice(0, this.n); this.port.postMessage({f: this.f, d}, [d.buffer]); this.n = 0; }
+    }
+    return true;
+  }
+}
+registerProcessor('cap', Cap);`;
+
+function push(f, d) {
+  let p = f % RING;
+  for (let i = 0; i < d.length; i++) { ring[p] = d[i]; p = (p + 1) & (RING - 1); }
+  lastFrame = f + d.length;
+  if (recording) { recChunks.push(d); recLen += d.length; }
+}
+
+function readFrames(start, end, out) {     // absolute frames [start,end)
+  const n = end - start; out = out || new Float32Array(n);
+  let p = ((start % RING) + RING) % RING;
+  for (let i = 0; i < n; i++) { out[i] = ring[p]; p = (p + 1) & (RING - 1); }
+  return out;
+}
+
+async function start() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    msg("This page needs HTTPS (or localhost) for microphone access. Open it from an https:// address.");
+    return;
+  }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: {
+      echoCancellation: false, noiseSuppression: false, autoGainControl: false,
+      channelCount: 1, sampleRate: { ideal: 48000 } } });
+  } catch (e) { msg("Microphone blocked: " + e.message + ". Allow mic access for this site in Settings › Safari › Microphone."); return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  ctx = new AC({ latencyHint: "interactive" });
+  sr = ctx.sampleRate;
+  src = ctx.createMediaStreamSource(stream);
+  sink = ctx.createGain(); sink.gain.value = 0; sink.connect(ctx.destination);
+  try {
+    const url = URL.createObjectURL(new Blob([WORKLET], { type: "application/javascript" }));
+    await ctx.audioWorklet.addModule(url);
+    cap = new AudioWorkletNode(ctx, "cap", { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: "explicit" });
+    cap.port.onmessage = e => push(e.data.f, e.data.d);
+  } catch (e) {
+    cap = ctx.createScriptProcessor(2048, 1, 1);
+    cap.onaudioprocess = ev => push(Math.round(ev.playbackTime * sr), new Float32Array(ev.inputBuffer.getChannelData(0)));
+  }
+  src.connect(cap); cap.connect(sink);
+  if (ctx.state !== "running") await ctx.resume();
+  ctx.onstatechange = () => { if (ctx && ctx.state !== "running" && running) msg("Audio paused by the system. Tap Stop, then Start mic again."); };
+  running = true;
+  try { navigator.wakeLock && navigator.wakeLock.request("screen").catch(() => {}); } catch (e) {}
+  const s = stream.getAudioTracks()[0].getSettings ? stream.getAudioTracks()[0].getSettings() : {};
+  const flags = ["echoCancellation", "noiseSuppression", "autoGainControl"].filter(k => s[k] === true);
+  msg(`Mic ${s.sampleRate || sr} Hz, context ${sr} Hz. ` + (flags.length ? "Warning: still ON: " + flags.join(", ") + "." : "Voice processing off."), !flags.length);
+  $("btnStart").textContent = "Stop"; $("btnStart").classList.remove("primary");
+  for (const id of ["btnRec", "btnFreeze", "btnPing", "btnAuto", "btnTone"]) $(id).disabled = false;
+  setFFT(+$("fft").value);
+  requestAnimationFrame(loop);
+}
+
+function stop() {
+  running = false; autoPing = false; $("btnAuto").classList.remove("on");
+  if (recording) toggleRec();
+  if (tone) toggleTone();
+  try { stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+  try { ctx.close(); } catch (e) {}
+  ctx = null;
+  $("btnStart").textContent = "Start mic"; $("btnStart").classList.add("primary");
+  for (const id of ["btnRec", "btnFreeze", "btnPing", "btnAuto", "btnTone"]) $(id).disabled = true;
+  $("stats").textContent = "mic off";
+}
+
+/* ---------------- FFT (radix-2, in place) ---------------- */
+const plans = {};
+function plan(n) {
+  if (plans[n]) return plans[n];
+  const lev = Math.round(Math.log2(n)), rev = new Uint32Array(n);
+  for (let i = 0; i < n; i++) { let r = 0, x = i; for (let b = 0; b < lev; b++) { r = (r << 1) | (x & 1); x >>= 1; } rev[i] = r; }
+  const cos = new Float64Array(n / 2), sin = new Float64Array(n / 2);
+  for (let i = 0; i < n / 2; i++) { cos[i] = Math.cos(2 * Math.PI * i / n); sin[i] = Math.sin(2 * Math.PI * i / n); }
+  return plans[n] = { rev, cos, sin };
+}
+function fft(re, im, inverse) {
+  const n = re.length, P = plan(n);
+  for (let i = 0; i < n; i++) { const j = P.rev[i]; if (j > i) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+  for (let size = 2; size <= n; size <<= 1) {
+    const half = size >> 1, step = n / size;
+    for (let i = 0; i < n; i += size) for (let j = 0, k = 0; j < half; j++, k += step) {
+      const c = P.cos[k], s = inverse ? P.sin[k] : -P.sin[k], a = i + j, b = a + half;
+      const tr = re[b] * c - im[b] * s, ti = re[b] * s + im[b] * c;
+      re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+    }
+  }
+  if (inverse) for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+}
+
+/* ---------------- spectrum ---------------- */
+let N = 8192, win, wsum, sbuf, re, im, cur, avg, hold;
+function setFFT(n) {
+  N = n; win = new Float64Array(n); wsum = 0;
+  for (let i = 0; i < n; i++) { win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / n); wsum += win[i]; }
+  sbuf = new Float32Array(n); re = new Float64Array(n); im = new Float64Array(n);
+  cur = new Float64Array(n / 2 + 1); avg = null; hold = null;
+  layout();
+}
+function computeSpectrum() {
+  readFrames(lastFrame - N, lastFrame, sbuf);
+  for (let i = 0; i < N; i++) { re[i] = sbuf[i] * win[i]; im[i] = 0; }
+  fft(re, im, false);
+  const K = N / 2, sc = 2 / wsum, a = +$("smooth").value;
+  if (!avg) avg = new Float64Array(K + 1);
+  if (!hold) hold = new Float64Array(K + 1).fill(-300);
+  for (let k = 0; k <= K; k++) {
+    const m = Math.hypot(re[k], im[k]) * sc, p = m * m;
+    cur[k] = 10 * Math.log10(p + 1e-30);
+    avg[k] = a * avg[k] + (1 - a) * p;
+    const d = 10 * Math.log10(avg[k] + 1e-30);
+    if (d > hold[k]) hold[k] = d;
+  }
+}
+const toDb = p => 10 * Math.log10(p + 1e-30);
+
+/* ---------------- layout / axes ---------------- */
+const spec = $("spec"), sg = $("sgram"), echo = $("echo");
+const sx = spec.getContext("2d"), gx = sg.getContext("2d"), ex = echo.getContext("2d");
+const PADL = 34 * dpr, PADB = 18 * dpr, SGR = 42 * dpr;
+let xb0, xb1, yb0, yb1;
+function fmin() { return 20; }
+function fmax() { return sr / 2; }
+function freqAt(u) {               // u in [0,1]
+  return $("axis").value === "log" ? fmin() * Math.pow(fmax() / fmin(), u) : fmax() * u;
+}
+function uAt(f) {
+  return $("axis").value === "log" ? Math.log(Math.max(f, fmin()) / fmin()) / Math.log(fmax() / fmin()) : f / fmax();
+}
+function binRanges(count) {
+  const df = sr / N, K = N / 2, b0 = new Int32Array(count), b1 = new Int32Array(count);
+  for (let i = 0; i < count; i++) {
+    let a = Math.round(freqAt(i / count) / df), b = Math.round(freqAt((i + 1) / count) / df) - 1;
+    a = Math.min(K, Math.max(1, a)); b = Math.min(K, Math.max(a, b));
+    b0[i] = a; b1[i] = b;
+  }
+  return [b0, b1];
+}
+function sizeCanvas(c) { const r = c.getBoundingClientRect(); c.width = Math.max(10, Math.round(r.width * dpr)); c.height = Math.max(10, Math.round(r.height * dpr)); }
+function layout() {
+  [spec, sg, echo].forEach(sizeCanvas);
+  [xb0, xb1] = binRanges(Math.round(spec.width - PADL));
+  [yb0, yb1] = binRanges(sg.height);
+  gx.fillStyle = "#000"; gx.fillRect(0, 0, sg.width, sg.height);
+  drawSgAxis();
+  $("sgInfo").textContent = `${$("floor").value}…0 dBFS`;
+  drawSpectrum(); drawEcho();
+}
+function freqTicks() {
+  if ($("axis").value === "log") return [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000].filter(f => f <= fmax());
+  const t = []; for (let f = 0; f <= fmax(); f += 2000) t.push(f); return t;
+}
+const fmtF = f => f >= 1000 ? (f / 1000) + "k" : String(f);
+
+/* ---------------- colormap ---------------- */
+const LUT = (() => {
+  const st = [[0, 0, 4], [40, 11, 84], [101, 21, 110], [159, 42, 99], [212, 72, 66], [245, 125, 21], [250, 193, 39], [252, 255, 164]];
+  const l = new Uint8Array(256 * 3);
+  for (let i = 0; i < 256; i++) {
+    const x = i / 255 * (st.length - 1), j = Math.min(st.length - 2, Math.floor(x)), t = x - j;
+    for (let c = 0; c < 3; c++) l[i * 3 + c] = Math.round(st[j][c] + (st[j + 1][c] - st[j][c]) * t);
+  }
+  return l;
+})();
+
+/* ---------------- drawing ---------------- */
+let cursorU = null;
+function drawGrid(c, g, floor) {
+  const W = c.width, H = c.height, pw = W - PADL, ph = H - PADB;
+  g.fillStyle = "#0d131b"; g.fillRect(0, 0, W, H);
+  g.font = `${10 * dpr}px ui-monospace,Menlo,monospace`; g.lineWidth = 1;
+  g.strokeStyle = "#1f2b38"; g.fillStyle = "#7d8fa3";
+  const step = floor <= -120 ? 20 : 10;
+  g.textAlign = "right"; g.textBaseline = "middle";
+  for (let d = 0; d >= floor; d -= step) {
+    const y = ph * (d / floor);
+    g.beginPath(); g.moveTo(PADL, y + .5); g.lineTo(W, y + .5); g.stroke();
+    g.fillText(d, PADL - 4 * dpr, Math.min(ph - 6 * dpr, Math.max(6 * dpr, y)));
+  }
+  g.textAlign = "center"; g.textBaseline = "top";
+  for (const f of freqTicks()) {
+    const x = PADL + uAt(f) * pw;
+    g.beginPath(); g.moveTo(x + .5, 0); g.lineTo(x + .5, ph); g.stroke();
+    g.fillText(fmtF(f), Math.min(W - 12 * dpr, Math.max(PADL + 8 * dpr, x)), ph + 4 * dpr);
+  }
+  return [pw, ph];
+}
+function drawSpectrum() {
+  const floor = +$("floor").value, [pw, ph] = drawGrid(spec, sx, floor);
+  if (!running || !avg) {
+    sx.fillStyle = "#7d8fa3"; sx.textAlign = "center"; sx.font = `${13 * dpr}px system-ui`;
+    sx.fillText("Tap Start mic", PADL + pw / 2, ph / 2); return;
+  }
+  const yOf = d => Math.min(ph, Math.max(0, ph * (d / floor)));
+  const trace = (arr, isPow, color, w) => {
+    sx.strokeStyle = color; sx.lineWidth = w * dpr; sx.beginPath();
+    for (let i = 0; i < xb0.length; i++) {
+      let m = -1e9; for (let k = xb0[i]; k <= xb1[i]; k++) { const v = isPow ? toDb(arr[k]) : arr[k]; if (v > m) m = v; }
+      const y = yOf(m); i ? sx.lineTo(PADL + i + .5, y) : sx.moveTo(PADL + .5, y);
+    }
+    sx.stroke();
+  };
+  if ($("hold").checked) trace(hold, false, "rgba(246,173,85,.7)", 1);
+  trace(avg, true, "#4fd1c5", 1.5);
+  // peak (excluding < 20 Hz), parabolic interpolation
+  const K = N / 2, df = sr / N; let kb = Math.max(1, Math.ceil(20 / df)), best = kb;
+  for (let k = kb; k < K; k++) if (avg[k] > avg[best]) best = k;
+  let fp = best * df, lv = toDb(avg[best]);
+  if (best > 1 && best < K - 1) {
+    const a = toDb(avg[best - 1]), b = lv, c = toDb(avg[best + 1]), den = a - 2 * b + c;
+    if (den < 0) { const d = 0.5 * (a - c) / den; fp = (best + d) * df; lv = b - 0.25 * (a - c) * d; }
+  }
+  let txt = `peak ${Math.round(fp).toLocaleString()} Hz · ${lv.toFixed(1)} dB`;
+  if (cursorU != null) {
+    const x = Math.round(cursorU * pw), f = freqAt(cursorU);
+    let m = -1e9; if (x >= 0 && x < xb0.length) for (let k = xb0[x]; k <= xb1[x]; k++) m = Math.max(m, toDb(avg[k]));
+    sx.strokeStyle = "rgba(255,255,255,.5)"; sx.lineWidth = 1; sx.beginPath(); sx.moveTo(PADL + x + .5, 0); sx.lineTo(PADL + x + .5, ph); sx.stroke();
+    txt = `cursor ${Math.round(f).toLocaleString()} Hz · ${m.toFixed(1)} dB`;
+  }
+  $("peak").textContent = txt;
+}
+function drawSgAxis() {
+  const W = sg.width, H = sg.height, x0 = W - SGR;
+  gx.fillStyle = "#0d131b"; gx.fillRect(x0, 0, SGR, H);
+  gx.font = `${10 * dpr}px ui-monospace,Menlo,monospace`; gx.fillStyle = "#7d8fa3"; gx.textAlign = "left"; gx.textBaseline = "middle";
+  for (const f of freqTicks()) {
+    const y = H - uAt(f) * H;
+    gx.fillRect(x0, y, 4 * dpr, 1);
+    gx.fillText(fmtF(f), x0 + 6 * dpr, Math.min(H - 6 * dpr, Math.max(6 * dpr, y)));
+  }
+}
+let colImg = null;
+function drawSgColumn() {
+  const W = sg.width, H = sg.height, pw = W - SGR, dx = Math.max(1, Math.round(dpr));
+  gx.drawImage(sg, dx, 0, pw - dx, H, 0, 0, pw - dx, H);
+  if (!colImg || colImg.height !== H || colImg.width !== dx) colImg = gx.createImageData(dx, H);
+  const floor = +$("floor").value, d = colImg.data;
+  for (let y = 0; y < H; y++) {
+    const r = H - 1 - y; let m = -1e9;
+    for (let k = yb0[r]; k <= yb1[r]; k++) if (cur[k] > m) m = cur[k];
+    let v = Math.round(255 * (1 - m / floor)); v = v < 0 ? 0 : v > 255 ? 255 : v;
+    for (let c = 0; c < dx; c++) { const o = (y * dx + c) * 4; d[o] = LUT[v * 3]; d[o + 1] = LUT[v * 3 + 1]; d[o + 2] = LUT[v * 3 + 2]; d[o + 3] = 255; }
+  }
+  gx.putImageData(colImg, pw - dx, 0);
+}
+
+function loop() {
+  if (!running) { drawSpectrum(); return; }
+  if (!frozen && lastFrame > N) { computeSpectrum(); drawSpectrum(); drawSgColumn(); }
+  const df = sr / N;
+  let s = `${(sr / 1000).toFixed(1)} kHz · Nyquist ${(sr / 2000).toFixed(1)} kHz · Δf ${df.toFixed(1)} Hz · ${(N / sr * 1000).toFixed(0)} ms`;
+  if (recording) s = `● REC ${(recLen / sr).toFixed(1)} s · ` + s;
+  $("stats").textContent = s;
+  requestAnimationFrame(loop);
+}
+
+/* ---------------- WAV ---------------- */
+function encodeWav(chs, rate) {
+  const nch = chs.length, n = chs[0].length, bytes = n * nch * 4;
+  const b = new ArrayBuffer(44 + bytes), v = new DataView(b); let o = 0;
+  const ws = s => { for (const ch of s) v.setUint8(o++, ch.charCodeAt(0)); };
+  const u32 = x => { v.setUint32(o, x, true); o += 4; }, u16 = x => { v.setUint16(o, x, true); o += 2; };
+  ws("RIFF"); u32(36 + bytes); ws("WAVE"); ws("fmt "); u32(16); u16(3); u16(nch); u32(rate); u32(rate * nch * 4); u16(nch * 4); u16(32);
+  ws("data"); u32(bytes);
+  const f = new Float32Array(b, 44);
+  for (let i = 0; i < n; i++) for (let c = 0; c < nch; c++) f[i * nch + c] = chs[c][i];
+  return new Blob([b], { type: "audio/wav" });
+}
+function stamp() { const d = new Date(), p = x => String(x).padStart(2, "0"); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; }
+async function saveBlob(blob, name) {
+  const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (mobile && navigator.canShare) {
+    const file = new File([blob], name, { type: blob.type });
+    if (navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: name }); return; }
+      catch (e) { if (e.name === "AbortError") return; }
+    }
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
+}
+function toggleRec() {
+  const b = $("btnRec");
+  if (!recording) { recChunks = []; recLen = 0; recording = true; b.textContent = "■ Stop & save"; b.classList.add("on"); return; }
+  recording = false; b.textContent = "● Record WAV"; b.classList.remove("on");
+  const all = new Float32Array(recLen); let o = 0; for (const c of recChunks) { all.set(c, o); o += c.length; }
+  recChunks = [];
+  if (!all.length) return;
+  saveBlob(encodeWav([all], sr), `soundscope-${stamp()}-${sr}Hz.wav`);
+  msg(`Saved ${(all.length / sr).toFixed(1)} s, mono, 32-bit float, ${sr} Hz.`, true);
+}
+
+/* ---------------- signal generator & ping ---------------- */
+function readPingParams() {
+  let f0 = +$("f0").value, f1 = +$("f1").value, T = +$("dur").value / 1000, range = +$("range").value;
+  const ny = sr / 2 - 100;
+  f0 = Math.min(Math.max(20, f0), ny); f1 = Math.min(Math.max(20, f1), ny);
+  T = Math.min(Math.max(0.001, T), 1); range = Math.min(Math.max(0.5, range), 40);
+  return { f0, f1, T, range };
+}
+function makeChirp(f0, f1, T) {
+  const n = Math.round(T * sr), x = new Float32Array(n), k = (f1 - f0) / T, fade = Math.min(Math.floor(n / 2), Math.round(0.002 * sr));
+  for (let i = 0; i < n; i++) {
+    const t = i / sr; let a = 0.9;
+    if (i < fade) a *= 0.5 - 0.5 * Math.cos(Math.PI * i / fade);
+    if (i > n - 1 - fade) a *= 0.5 - 0.5 * Math.cos(Math.PI * (n - 1 - i) / fade);
+    x[i] = a * Math.sin(2 * Math.PI * (f0 * t + 0.5 * k * t * t));
+  }
+  return x;
+}
+function waitFor(frame, timeoutMs) {
+  return new Promise((res, rej) => {
+    const t0 = performance.now();
+    const tick = () => { if (lastFrame >= frame) res(); else if (performance.now() - t0 > timeoutMs) rej(new Error("no mic data")); else setTimeout(tick, 15); };
+    tick();
+  });
+}
+// Matched filter: |analytic(xcorr(rx, tx))| / energy(tx). Index j = rx lag in samples.
+function matchedFilter(rx, tx) {
+  let n = 1; while (n < rx.length + tx.length) n <<= 1;
+  const ar = new Float64Array(n), ai = new Float64Array(n), br = new Float64Array(n), bi = new Float64Array(n);
+  ar.set(rx); br.set(tx); fft(ar, ai, false); fft(br, bi, false);
+  const h = n / 2;
+  for (let k = 0; k < n; k++) {
+    const r = ar[k] * br[k] + ai[k] * bi[k], i = ai[k] * br[k] - ar[k] * bi[k], g = (k === 0 || k === h) ? 1 : (k < h ? 2 : 0);
+    ar[k] = r * g; ai[k] = i * g;
+  }
+  fft(ar, ai, true);
+  let e = 0; for (let i = 0; i < tx.length; i++) e += tx[i] * tx[i];
+  const env = new Float64Array(rx.length);
+  for (let j = 0; j < rx.length; j++) env[j] = Math.hypot(ar[j], ai[j]) / e;
+  return env;
+}
+async function ping() {
+  if (!ctx || pingBusy) return;
+  pingBusy = true;
+  try {
+    const { f0, f1, T, range } = readPingParams();
+    const chirp = makeChirp(f0, f1, T);
+    const ab = ctx.createBuffer(1, chirp.length, sr); ab.copyToChannel(chirp, 0);
+    const s = ctx.createBufferSource(); s.buffer = ab; s.connect(ctx.destination);
+    const t0 = ctx.currentTime + 0.08, playFrame = Math.round(t0 * sr);
+    s.start(t0);
+    const pre = Math.round(0.02 * sr);
+    const startF = playFrame - pre, endF = playFrame + chirp.length + Math.round((2 * range / C_SOUND + 0.35) * sr);
+    await waitFor(endF, 4000);
+    const rx = readFrames(startF, endF);
+    const env = matchedFilter(rx, chirp);
+    let jd = 0; for (let j = 0; j < env.length; j++) if (env[j] > env[jd]) jd = j;
+    const ref = new Float32Array(rx.length); ref.set(chirp, pre);
+    let rms = 0; for (let i = 0; i < rx.length; i++) rms += rx[i] * rx[i]; rms = Math.sqrt(rms / rx.length);
+    lastPing = { rx, ref, env, jd, pre, f0, f1, T, range, rate: sr, peak: env[jd], rms };
+    $("btnSavePing").disabled = false;
+    drawEcho();
+  } catch (e) { msg("Ping failed: " + e.message); }
+  finally { pingBusy = false; }
+}
+async function autoLoop() {
+  while (autoPing && running) { await ping(); await new Promise(r => setTimeout(r, 250)); }
+}
+function drawEcho() {
+  const W = echo.width, H = echo.height, pw = W - PADL, ph = H - PADB, g = ex;
+  g.fillStyle = "#0d131b"; g.fillRect(0, 0, W, H);
+  g.font = `${10 * dpr}px ui-monospace,Menlo,monospace`;
+  if (!lastPing) {
+    g.fillStyle = "#7d8fa3"; g.textAlign = "center"; g.font = `${13 * dpr}px system-ui`;
+    g.fillText(running ? "Tap Ping to send a chirp and see the echoes" : "Start the mic, then tap Ping", W / 2, H / 2); return;
+  }
+  const P = lastPing, floor = -60, x0m = -0.3, x1m = P.range, mPerS = C_SOUND / 2 / P.rate;
+  const xOf = m => PADL + (m - x0m) / (x1m - x0m) * pw, yOf = d => Math.min(ph, Math.max(0, ph * d / floor));
+  g.strokeStyle = "#1f2b38"; g.fillStyle = "#7d8fa3"; g.lineWidth = 1;
+  g.textAlign = "right"; g.textBaseline = "middle";
+  for (let d = 0; d >= floor; d -= 10) { const y = yOf(d); g.beginPath(); g.moveTo(PADL, y + .5); g.lineTo(W, y + .5); g.stroke(); g.fillText(d, PADL - 4 * dpr, Math.min(ph - 6 * dpr, Math.max(6 * dpr, y))); }
+  const st = x1m > 12 ? 2 : x1m > 4 ? 1 : 0.5;
+  g.textAlign = "center"; g.textBaseline = "top";
+  for (let m = 0; m <= x1m + 1e-9; m += st) { const x = xOf(m); g.beginPath(); g.moveTo(x + .5, 0); g.lineTo(x + .5, ph); g.stroke(); g.fillText(m + (m === 0 ? " m" : ""), Math.min(W - 10 * dpr, x), ph + 4 * dpr); }
+  const j0 = Math.max(0, Math.floor(P.jd + x0m / mPerS)), j1 = Math.min(P.env.length - 1, Math.ceil(P.jd + x1m / mPerS));
+  g.strokeStyle = "#4fd1c5"; g.lineWidth = 1.5 * dpr; g.beginPath();
+  let first = true;
+  for (let j = j0; j <= j1; j++) {
+    const m = (j - P.jd) * mPerS, d = 20 * Math.log10(P.env[j] / P.peak + 1e-12);
+    if (first) { g.moveTo(xOf(m), yOf(d)); first = false; } else g.lineTo(xOf(m), yOf(d));
+  }
+  g.stroke();
+  // strongest echoes beyond 0.15 m
+  const peaks = [];
+  for (let j = Math.ceil(P.jd + 0.15 / mPerS); j < j1; j++) if (P.env[j] > P.env[j - 1] && P.env[j] >= P.env[j + 1]) peaks.push(j);
+  peaks.sort((a, b) => P.env[b] - P.env[a]);
+  const sep = Math.max(0.05, 2 * C_SOUND / (2 * Math.abs(P.f1 - P.f0))) / mPerS, top = [];
+  for (const j of peaks) {
+    if (top.length >= 3 || 20 * Math.log10(P.env[j] / P.peak) <= -45) break;
+    if (top.every(t => Math.abs(t - j) > sep)) top.push(j);
+  }
+  g.fillStyle = "#f6ad55"; g.textAlign = "center"; g.textBaseline = "bottom";
+  for (const j of top) { const m = (j - P.jd) * mPerS, y = yOf(20 * Math.log10(P.env[j] / P.peak)); g.beginPath(); g.arc(xOf(m), y, 3 * dpr, 0, 7); g.fill(); g.fillText(m.toFixed(2), xOf(m), y - 4 * dpr); }
+  const lat = (P.jd - P.pre) / P.rate * 1000, res = C_SOUND / (2 * Math.abs(P.f1 - P.f0)) * 100;
+  const snr = 20 * Math.log10(P.peak / (P.rms + 1e-12));
+  $("pingInfo").textContent = `direct @ ${lat.toFixed(1)} ms · res ${res.toFixed(1)} cm` + (top.length ? ` · echoes ${top.map(j => ((j - P.jd) * mPerS).toFixed(2)).join(", ")} m` : "");
+}
+function toggleTone() {
+  const b = $("btnTone");
+  if (tone) { try { tone.o.stop(); } catch (e) {} tone = null; b.classList.remove("on"); b.textContent = "Tone at f0"; return; }
+  if (!ctx) return;
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.frequency.value = readPingParams().f0; g.gain.value = 0.5; o.connect(g); g.connect(ctx.destination); o.start();
+  tone = { o, g }; b.classList.add("on"); b.textContent = `Stop ${Math.round(o.frequency.value)} Hz`;
+}
+
+/* ---------------- UI wiring ---------------- */
+$("btnStart").onclick = () => running ? stop() : start();
+$("btnRec").onclick = toggleRec;
+$("btnFreeze").onclick = () => { frozen = !frozen; $("btnFreeze").classList.toggle("on", frozen); $("btnFreeze").textContent = frozen ? "Resume" : "Freeze"; };
+$("btnPing").onclick = ping;
+$("btnAuto").onclick = () => { autoPing = !autoPing; $("btnAuto").classList.toggle("on", autoPing); if (autoPing) autoLoop(); };
+$("btnTone").onclick = toggleTone;
+$("btnSavePing").onclick = () => {
+  if (!lastPing) return;
+  const P = lastPing;
+  saveBlob(encodeWav([P.rx, P.ref], P.rate), `ping-${Math.round(P.f0)}-${Math.round(P.f1)}Hz-${Math.round(P.T * 1000)}ms-${stamp()}.wav`);
+};
+$("fft").onchange = () => setFFT(+$("fft").value);
+$("axis").onchange = layout;
+$("floor").onchange = layout;
+$("hold").onchange = () => { hold = null; };
+$("preset").onchange = () => { const v = $("preset").value; if (!v) return; const [a, b, t] = v.split(","); $("f0").value = a; $("f1").value = b; $("dur").value = t; if (tone) { toggleTone(); toggleTone(); } };
+$("f0").onchange = () => { if (tone) tone.o.frequency.value = readPingParams().f0; };
+const setCursor = e => { const r = spec.getBoundingClientRect(); const u = ((e.clientX - r.left) * dpr - PADL) / (spec.width - PADL); cursorU = u >= 0 && u <= 1 ? u : null; if (frozen || !running) drawSpectrum(); };
+spec.addEventListener("pointerdown", e => { spec.setPointerCapture(e.pointerId); setCursor(e); });
+spec.addEventListener("pointermove", e => { if (e.buttons) setCursor(e); });
+spec.addEventListener("dblclick", () => { cursorU = null; });
+spec.addEventListener("pointerup", e => { if (e.pointerType !== "mouse") setTimeout(() => { cursorU = null; }, 1500); });
+let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(layout, 150); });
+setFFT(8192);
+</script>
+</body>
+</html>
