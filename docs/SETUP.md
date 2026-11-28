@@ -37,7 +37,7 @@ A single HTML file with no build step and no dependencies.
 
 - **On a laptop:** `cd web && python3 -m http.server 8000`, then open http://localhost:8000.
 - **On a phone:** browsers only allow mic access over **HTTPS**. Options:
-  - GitHub Pages for this repo (Settings › Pages; see [`web/README.md`](../web/README.md#running-on-an-iphone)).
+  - GitHub Pages (needs a public repo or a paid plan; see [`web/README.md`](../web/README.md#running-on-an-iphone)).
   - Netlify Drop: drag the `web/` folder onto https://app.netlify.com/drop.
   - A tunnel from your laptop: `cloudflared tunnel --url http://localhost:8000`.
 

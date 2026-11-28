@@ -23,7 +23,7 @@ Limits to know about:
 
 Put the folder on any HTTPS static host and open `https://…/index.html` in Safari:
 
-* **GitHub Pages:** this repo is public. In Settings › Pages choose "GitHub Actions" and deploy the `web/` folder (or copy `index.html` to a branch root). The URL is `https://<user>.github.io/sonar/`.
+* **GitHub Pages:** (needs a public repo or a paid GitHub plan) In Settings › Pages choose "GitHub Actions" and deploy the `web/` folder (or copy `index.html` to a branch root). The URL is `https://<user>.github.io/sonar/`.
 * **Netlify Drop:** go to https://app.netlify.com/drop and drag the `soundscope` folder in. You get an `https://….netlify.app` URL.
 * **From a Mac on the same Wi-Fi (no hosting):** `python3 -m http.server 8000` in this folder and a tunnel that gives HTTPS (for example `cloudflared tunnel --url http://localhost:8000`), then open the printed https URL on the phone.
 
