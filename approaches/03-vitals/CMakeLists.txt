@@ -28,10 +28,6 @@ add_library(vtcore STATIC
   core/sc_vitals.c core/sc_vitals.h
   core/vt_audio.c core/vt_audio.h)
 target_include_directories(vtcore PUBLIC core ${SC_CORE})
-if(MSVC)
-  # vt_audio.c uses C11 <stdatomic.h>; MSVC (VS 2022 17.5+) only enables it behind this flag
-  target_compile_options(vtcore PRIVATE $<$<COMPILE_LANGUAGE:C>:/experimental:c11atomics>)
-endif()
 set_source_files_properties(${SC_CORE}/miniaudio_impl.c PROPERTIES COMPILE_OPTIONS "-w")
 if(APPLE)
   target_link_libraries(vtcore PUBLIC "-framework CoreFoundation" "-framework CoreAudio" "-framework AudioToolbox")
