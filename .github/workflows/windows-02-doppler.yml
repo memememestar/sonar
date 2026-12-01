@@ -1,0 +1,36 @@
+# Builds approach 02-doppler and its app (DopplerScope) on Windows with MSVC + Qt, and runs the tests.
+# Proves friends on Windows can build it; the app is uploaded as a downloadable artifact.
+name: Windows build (02-doppler)
+on:
+  push:
+    paths: ["approaches/02-doppler/**", "mac/core/**", ".github/workflows/windows-02-doppler.yml"]
+  pull_request:
+    paths: ["approaches/02-doppler/**", "mac/core/**", ".github/workflows/windows-02-doppler.yml"]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.*"
+          arch: win64_msvc2022_64
+          cache: true
+      - name: Command-line tools and tests
+        working-directory: approaches/02-doppler
+        run: |
+          cmake -S . -B build-cli 
+          cmake --build build-cli --config Release
+          ctest --test-dir build-cli -C Release --output-on-failure
+        shell: bash
+      - name: App (DopplerScope)
+        working-directory: approaches/02-doppler/gui
+        run: |
+          cmake -S . -B build-app
+          cmake --build build-app --config Release
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DopplerScope-windows
+          path: approaches/02-doppler/gui/build-app/Release/
