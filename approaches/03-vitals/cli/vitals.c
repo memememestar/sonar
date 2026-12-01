@@ -219,7 +219,7 @@ static int run_live(int mic, int spk, sc_vitals_params p, double amp, double sec
         while ((n = vt_audio_read(buf, 65536)) > 0) {
             sc_vitals_push(v, buf, n);
             if (rec) {
-                float ref[65536];
+                static float ref[65536];
                 sc_vitals_gen_tones(&p, sr, amp, ph, ref, n);
                 for (uint32_t i = 0; i < n; i++) { st[2 * i] = buf[i]; st[2 * i + 1] = ref[i]; }
                 sc_wav_write(&w, st, n);
