@@ -48,14 +48,7 @@ git clone https://github.com/memememestar/sonar.git
 cd sonar
 ```
 
-Until everything is merged into `main`, each approach lives on its own branch. Switch to the one you want:
-
-| Approach | Command |
-|---|---|
-| 1 Room presence | `git checkout claude/project-thread-fvsdjl` |
-| 2 Doppler motion | `git checkout claude/project-thread-sp03gc` |
-| 3 Breathing | `git checkout claude/project-thread-n0vjp2` |
-| 4 SAR imaging | `git checkout claude/project-thread-4cznc6` |
+Everything is on the `main` branch, so that's all you need.
 
 ### 3. Build an app
 

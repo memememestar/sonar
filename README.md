@@ -16,9 +16,15 @@ The main tool right now is **SoundScope**, a test bench that does two things:
 | [`mac/`](mac/) | Native macOS app. Signal processing and audio in plain **C** (`mac/core/`), UI in **Qt 6 / QML** (`mac/app/`). Can use an iPhone as the mic over Continuity. | you have a Mac and want the most capable tool |
 | [`web/`](web/) | The same idea as a single self-contained web page (`index.html`, no build step). Runs in Safari or Chrome on a phone. | you want to test on a phone, Android, or any laptop |
 | [`tools/`](tools/) | `analyze.py`: offline Python analysis of recorded WAV files (echo profile, transfer function, time gating). | you want to dig into recorded data |
-| [`approaches/02-doppler/`](approaches/02-doppler/) | **Approach 2: CW Doppler** motion detector. Steady tone, IQ demodulation, wall echo removed, live speed/direction in the terminal. Self-contained build, includes a real-world test procedure. | you want to detect movement behind a wall |
+| [`approaches/`](approaches/) | Separate experiments for each through-wall method (resonance, Doppler, micro-motion, imaging), each testable on its own. | you are working on one detection method |
 | [`examples/`](examples/) | A synthetic ping recording (echoes at 1.2 m and 3.0 m) and its analysis plot. | you want to see what a good result looks like |
+| [`approaches/01-resonance/`](approaches/01-resonance/) | **Approach 1: room resonance**. Is someone in the room? Watches the room's 40–100 Hz modes. App: **ResonanceScope**, plus CLI and test guide. | you want yes/no presence through a wall |
+| [`approaches/02-doppler/`](approaches/02-doppler/) | **Approach 2: CW Doppler** motion detector: speed and direction of a moving person. App: **DopplerScope**, plus CLI and test guide. | you want to detect movement behind a wall |
+| [`approaches/03-vitals/`](approaches/03-vitals/) | **Approach 3: breathing** of a still person from the phase of a reflected tone. App: **VitalScope**, plus CLI, Python tool and test guide. | you want to test breathing / micro-motion detection |
+| [`approaches/04-sar/`](approaches/04-sar/) | **Approach 4: chirp ranging + SAR imaging**, a top-down picture of objects behind a wall. App: **SARScope**, plus CLI and test guide. | you want to try through-wall imaging |
 | [`docs/`](docs/) | Team documentation (below). | everyone |
+
+Every approach app has a **Simulate** mode (no hardware needed) and a `LIVE_DEMO_SETUP.md` test guide in its folder. **Windows users: see [WINDOWS.md](WINDOWS.md)** to build the apps, or download them ready-built from the Actions tab.
 
 ## Documentation
 
