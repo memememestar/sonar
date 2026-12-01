@@ -38,6 +38,11 @@ So we demodulate the tone to complex baseband (I/Q), remove the static part, and
 | `tools/vitals.py` | Same pipeline in NumPy with plots, for digging into recordings. |
 | `tests/test_vitals.c` | 13 synthetic checks (rates, drift, weak echo, empty room, ultrasound). |
 
+
+## Step-by-step test guide
+
+How to test VitalScope live, step by step: [LIVE_DEMO_SETUP.md](LIVE_DEMO_SETUP.md). Windows build guide: [WINDOWS.md](../../WINDOWS.md).
+
 ## Build (Mac)
 
 ```bash

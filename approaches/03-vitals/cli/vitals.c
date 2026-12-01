@@ -25,14 +25,21 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 static volatile sig_atomic_t g_stop;
 static void on_sigint(int s) { (void)s; g_stop = 1; }
 
 static void sleep_ms(int ms)
 {
+#ifdef _WIN32
+    Sleep((DWORD)ms);
+#else
     struct timespec t = { ms / 1000, (ms % 1000) * 1000000L };
     nanosleep(&t, NULL);
+#endif
 }
 
 static int parse_tones(const char *s, sc_vitals_params *p)

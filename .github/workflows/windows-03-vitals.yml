@@ -1,0 +1,36 @@
+# Builds approach 03-vitals and its app (VitalScope) on Windows with MSVC + Qt, and runs the tests.
+# Proves friends on Windows can build it; the app is uploaded as a downloadable artifact.
+name: Windows build (03-vitals)
+on:
+  push:
+    paths: ["approaches/03-vitals/**", "mac/core/**", ".github/workflows/windows-03-vitals.yml"]
+  pull_request:
+    paths: ["approaches/03-vitals/**", "mac/core/**", ".github/workflows/windows-03-vitals.yml"]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.*"
+          arch: win64_msvc2022_64
+          cache: true
+      - name: Command-line tools and tests
+        working-directory: approaches/03-vitals
+        run: |
+          cmake -S . -B build-cli -DVITALS_BUILD_APP=OFF
+          cmake --build build-cli --config Release
+          ctest --test-dir build-cli -C Release --output-on-failure
+        shell: bash
+      - name: App (VitalScope)
+        working-directory: approaches/03-vitals/.
+        run: |
+          cmake -S . -B build-app
+          cmake --build build-app --config Release
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VitalScope-windows
+          path: approaches/03-vitals/./build-app/Release/
