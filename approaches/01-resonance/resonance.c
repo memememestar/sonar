@@ -15,6 +15,9 @@
 #ifndef _WIN32
 #include <sys/select.h>
 #include <unistd.h>
+#else
+#include <conio.h>
+#include <windows.h>
 #endif
 
 #define WARMUP_PERIODS 2   /* let the room and the device latency settle before measuring */
@@ -274,11 +277,17 @@ static int stdin_lines(void)
         if (r <= 0) break;
         for (ssize_t i = 0; i < r; i++) lines += buf[i] == '\n';
     }
+#else
+    while (_kbhit()) { int ch = _getch(); lines += (ch == '\r' || ch == '\n'); }
 #endif
     return lines;
 }
 
+#ifdef _WIN32
+static void sleep_ms(int ms) { Sleep((DWORD)ms); }
+#else
 static void sleep_ms(int ms) { struct timespec ts = { ms / 1000, (ms % 1000) * 1000000L }; nanosleep(&ts, NULL); }
+#endif
 
 static void cmd_live(const opts *o, int phase, int stop_after_calib)
 {

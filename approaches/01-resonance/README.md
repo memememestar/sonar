@@ -18,6 +18,20 @@ Why it might work: below ~100 Hz the wavelengths (3.4–8.5 m) are comparable to
 
 **Honest expectation:** a person is about 0.07 m³ in a ~40 m³ room, so the pure volume effect is tiny (under 0.1 % frequency shift). On the simulated room, the detector needs about a **0.2 % mode shift** (0.14 Hz at 70 Hz) to fire at a 50 dB SNR. Whether real people produce a bigger change than that, through absorption and by being close to a pressure maximum, is exactly what the real-world test has to find out. Doors opening, HVAC and traffic will also move the modes, so the test protocol below includes controls for them.
 
+
+## Windowed app (ResonanceScope)
+
+`gui/` holds **ResonanceScope**, a Qt/QML app in the SoundScope style: device pickers, a **Simulate** mode that needs no hardware, and live plots. It uses the same C core as the command-line tool.
+
+```bash
+cd approaches/01-resonance/gui
+cmake -S . -B build -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"   # Windows: see WINDOWS.md
+cmake --build build -j
+open build/ResonanceScope.app
+```
+
+How to test it, step by step: [LIVE_DEMO_SETUP.md](LIVE_DEMO_SETUP.md). Windows build guide: [WINDOWS.md](../../WINDOWS.md).
+
 ## Build
 
 On the Mac you only need CMake and the Xcode Command Line Tools (no Qt):
