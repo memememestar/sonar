@@ -10,6 +10,8 @@ endif()
 
 if(MSVC)
   add_compile_definitions(_USE_MATH_DEFINES _CRT_SECURE_NO_WARNINGS)
+  # the audio code uses C11 <stdatomic.h>, which MSVC only enables with this flag (VS 2022 17.5+)
+  add_compile_options($<$<COMPILE_LANGUAGE:C>:/experimental:c11atomics>)
 endif()
 
 set(MAC_CORE ${CMAKE_CURRENT_SOURCE_DIR}/../../mac/core)
