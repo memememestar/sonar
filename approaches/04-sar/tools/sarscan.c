@@ -21,6 +21,11 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <time.h>
+#ifdef _WIN32
+#include <direct.h>
+#include <windows.h>
+#define mkdir(d, m) _mkdir(d)
+#endif
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -233,8 +238,12 @@ static int find_device(int capture, const char *name)
 
 static void sleep_ms(int ms)
 {
+#ifdef _WIN32
+    Sleep((DWORD)ms);
+#else
     struct timespec ts = { ms / 1000, (long)(ms % 1000) * 1000000L };
     nanosleep(&ts, NULL);
+#endif
 }
 
 static int audio_open(void)

@@ -18,6 +18,20 @@ compared or combined later. It reuses the audio, chirp and WAV code from `mac/co
 
 No Qt is needed. It builds on macOS and Linux with only CMake and a C compiler.
 
+
+## Windowed app (SARScope)
+
+`gui/` holds **SARScope**, a Qt/QML app in the SoundScope style: device pickers, a **Simulate** mode that needs no hardware, and live plots. It uses the same C core as the command-line tool.
+
+```bash
+cd approaches/04-sar/gui
+cmake -S . -B build -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"   # Windows: see WINDOWS.md
+cmake --build build -j
+open build/SARScope.app
+```
+
+How to test it, step by step: [LIVE_DEMO_SETUP.md](LIVE_DEMO_SETUP.md). Windows build guide: [WINDOWS.md](../../WINDOWS.md).
+
 ## Build
 
 ```bash
