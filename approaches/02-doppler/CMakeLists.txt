@@ -8,6 +8,10 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
+if(MSVC)
+  add_compile_definitions(_USE_MATH_DEFINES _CRT_SECURE_NO_WARNINGS)
+endif()
+
 set(SC_CORE ${CMAKE_CURRENT_SOURCE_DIR}/../../mac/core)
 
 # DSP only (no audio hardware): used by the tests and the offline modes
@@ -22,7 +26,7 @@ target_include_directories(dopaudio PUBLIC ${SC_CORE})
 set_source_files_properties(${SC_CORE}/miniaudio_impl.c PROPERTIES COMPILE_OPTIONS "-w")
 if(APPLE)
   target_link_libraries(dopaudio PUBLIC "-framework CoreFoundation" "-framework CoreAudio" "-framework AudioToolbox")
-else()
+elseif(NOT WIN32)
   find_package(Threads REQUIRED)
   target_link_libraries(dopaudio PUBLIC Threads::Threads ${CMAKE_DL_LIBS})
 endif()

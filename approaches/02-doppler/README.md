@@ -21,6 +21,20 @@ This is one of four separate approaches (resonance, CW Doppler, micro-motion, ch
 
 All DSP is in plain C (`src/sc_doppler.c`), reusing the FFT, WAV and audio code from the SoundScope core in `mac/core/` unchanged. No Qt needed.
 
+
+## Windowed app (DopplerScope)
+
+`gui/` holds **DopplerScope**, a Qt/QML app in the SoundScope style: device pickers, a **Simulate** mode that needs no hardware, and live plots. It uses the same C core as the command-line tool.
+
+```bash
+cd approaches/02-doppler/gui
+cmake -S . -B build -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"   # Windows: see WINDOWS.md
+cmake --build build -j
+open build/DopplerScope.app
+```
+
+How to test it, step by step: [LIVE_DEMO_SETUP.md](LIVE_DEMO_SETUP.md). Windows build guide: [WINDOWS.md](../../WINDOWS.md).
+
 ## Build (Mac)
 
 ```bash

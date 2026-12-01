@@ -16,7 +16,13 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#ifdef _WIN32
+#include <windows.h>
+#define usleep(us) Sleep((DWORD)((us) / 1000))
+#define localtime_r(t, tm) localtime_s((tm), (t))
+#else
 #include <unistd.h>
+#endif
 
 static volatile sig_atomic_t g_stop;
 static void on_sigint(int s) { (void)s; g_stop = 1; }
