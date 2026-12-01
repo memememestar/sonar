@@ -25,7 +25,7 @@ jobs:
           ctest --test-dir build-cli -C Release --output-on-failure
         shell: bash
       - name: App (VitalScope)
-        working-directory: approaches/03-vitals/.
+        working-directory: approaches/03-vitals
         run: |
           cmake -S . -B build-app
           cmake --build build-app --config Release
@@ -33,4 +33,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: VitalScope-windows
-          path: approaches/03-vitals/./build-app/Release/
+          path: approaches/03-vitals/build-app/Release/
