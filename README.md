@@ -16,6 +16,7 @@ The main tool right now is **SoundScope**, a test bench that does two things:
 | [`mac/`](mac/) | Native macOS app. Signal processing and audio in plain **C** (`mac/core/`), UI in **Qt 6 / QML** (`mac/app/`). Can use an iPhone as the mic over Continuity. | you have a Mac and want the most capable tool |
 | [`web/`](web/) | The same idea as a single self-contained web page (`index.html`, no build step). Runs in Safari or Chrome on a phone. | you want to test on a phone, Android, or any laptop |
 | [`tools/`](tools/) | `analyze.py`: offline Python analysis of recorded WAV files (echo profile, transfer function, time gating). | you want to dig into recorded data |
+| [`approaches/02-doppler/`](approaches/02-doppler/) | **Approach 2: CW Doppler** motion detector. Steady tone, IQ demodulation, wall echo removed, live speed/direction in the terminal. Self-contained build, includes a real-world test procedure. | you want to detect movement behind a wall |
 | [`examples/`](examples/) | A synthetic ping recording (echoes at 1.2 m and 3.0 m) and its analysis plot. | you want to see what a good result looks like |
 | [`docs/`](docs/) | Team documentation (below). | everyone |
 
