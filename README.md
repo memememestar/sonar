@@ -16,7 +16,9 @@ The main tool right now is **SoundScope**, a test bench that does two things:
 | [`mac/`](mac/) | Native macOS app. Signal processing and audio in plain **C** (`mac/core/`), UI in **Qt 6 / QML** (`mac/app/`). Can use an iPhone as the mic over Continuity. | you have a Mac and want the most capable tool |
 | [`web/`](web/) | The same idea as a single self-contained web page (`index.html`, no build step). Runs in Safari or Chrome on a phone. | you want to test on a phone, Android, or any laptop |
 | [`tools/`](tools/) | `analyze.py`: offline Python analysis of recorded WAV files (echo profile, transfer function, time gating). | you want to dig into recorded data |
+| [`approaches/`](approaches/) | Separate experiments for each through-wall method (resonance, Doppler, micro-motion, imaging), each testable on its own. | you are working on one detection method |
 | [`examples/`](examples/) | A synthetic ping recording (echoes at 1.2 m and 3.0 m) and its analysis plot. | you want to see what a good result looks like |
+| [`approaches/03-vitals/`](approaches/03-vitals/) | **Approach #3**: detect a still, breathing person from the phase of a reflected tone. Own Mac app (VitalScope), CLI, Python tool and a real-world test procedure. | you want to test breathing / micro-motion detection |
 | [`approaches/04-sar/`](approaches/04-sar/) | Approach #4 test bench: acoustic VNA (S21, range profile) and SAR backprojection imaging, as a command-line tool with simulation and a real-world test procedure. | you want to try through-wall imaging |
 | [`docs/`](docs/) | Team documentation (below). | everyone |
 
