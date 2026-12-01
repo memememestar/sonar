@@ -18,6 +18,8 @@ option(VITALS_BUILD_APP "Build the Qt/QML app (off = C core, CLI and tests only)
 add_compile_definitions(_USE_MATH_DEFINES)
 if(MSVC)
   add_compile_options(/utf-8)
+  # the audio code uses C11 <stdatomic.h>, which MSVC only enables with this flag (VS 2022 17.5+)
+  add_compile_options($<$<COMPILE_LANGUAGE:C>:/experimental:c11atomics>)
 endif()
 set(SC_CORE ${CMAKE_CURRENT_SOURCE_DIR}/../../mac/core)
 
