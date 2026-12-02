@@ -13,15 +13,18 @@ Each approach folder (e.g. `approaches/02-doppler/`) has a `LIVE_DEMO_SETUP.md` 
 
 ---
 
-## Fastest way: download a ready-built app
+## Fastest way: ready-to-run apps in the `windows/` folder
 
-Every push builds the apps on Windows automatically.
+All four apps are already built for Windows in [`windows/`](windows/README.md). No installs needed:
 
-1. Open the repo on GitHub, click **Actions**, and pick the latest green **Windows build (…)** run.
-2. Scroll to **Artifacts** and download, for example, `DopplerScope-windows`.
-3. Unzip it and double-click `DopplerScope.exe`.
+1. On GitHub, open **`windows/SonarScopes-windows.zip`** and click **Download raw file** (the down-arrow button, top right).
+2. Right-click the zip, **Extract All…**, open the `SonarScopes` folder.
+3. Double-click `DopplerScope.exe` (or any of the other three). If Windows says "Windows protected your PC", click **More info › Run anyway**.
 
-(You need to be signed in to GitHub with access to the repo to download artifacts.)
+Cloned the repo? They're already unpacked in `windows\SonarScopes\`. See [windows/README.md](windows/README.md) for details.
+
+(Also available: every push builds the apps on Windows automatically. In GitHub **Actions**, open the latest green
+**Windows build (…)** run and download an artifact such as `DopplerScope-windows`.)
 
 ---
 

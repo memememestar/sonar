@@ -1,0 +1,35 @@
+# Checks the ready-made Windows apps in windows/SonarScopes (cross-compiled on a Mac):
+# starts each .exe on a clean Windows machine with nothing installed and makes sure it stays open.
+name: Windows ready-made apps check
+on:
+  push:
+    paths: ["windows/**", ".github/workflows/windows-prebuilt-check.yml"]
+  workflow_dispatch:
+jobs:
+  smoke:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start each app for 10 seconds
+        shell: pwsh
+        run: |
+          $env:QT_FORCE_STDERR_LOGGING = "1"
+          $failed = 0
+          foreach ($app in "ResonanceScope", "DopplerScope", "VitalScope", "SARScope") {
+            $p = Start-Process -FilePath "windows\SonarScopes\$app.exe" -PassThru -RedirectStandardError "$app-log.txt"
+            Start-Sleep -Seconds 10
+            if ($p.HasExited) {
+              Write-Host "::error::$app closed by itself (exit code $($p.ExitCode))"; $failed = 1
+            } else {
+              Stop-Process -Id $p.Id -Force; Write-Host "$app started and stayed open: OK"
+            }
+            Get-Content "$app-log.txt" -ErrorAction SilentlyContinue | Select-Object -First 40
+          }
+          exit $failed
+      - name: Unzipped download matches the folder
+        shell: pwsh
+        run: |
+          Expand-Archive windows\SonarScopes-windows.zip -DestinationPath zipcheck
+          $a = (Get-ChildItem -Recurse -File windows\SonarScopes).Count
+          $b = (Get-ChildItem -Recurse -File zipcheck\SonarScopes).Count
+          Write-Host "folder: $a files, zip: $b files"; if ($a -ne $b) { exit 1 }
