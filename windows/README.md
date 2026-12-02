@@ -45,5 +45,9 @@ To rebuild after changing the code (on a Mac with Homebrew `mingw-w64`, `qt` and
 windows/build-tools/build-on-mac.sh
 ```
 
-This updates `SonarScopes/` and `SonarScopes-windows.zip`; then commit both. Building on Windows instead is described in
+This updates `SonarScopes/` and `SonarScopes-windows.zip`; then commit both.
+
+**Note:** the build tools themselves (the Windows Qt kit and the compiler, about 1 GB) are deliberately **not** in this repo,
+so cloning stays small. They live only on the Mac that builds the apps (in `windows-cross-tools/` next to the repo there).
+`build-tools/` here holds only the small scripts; `build-on-mac.sh` downloads the Qt kit again if it's missing. Building on Windows instead is described in
 [../WINDOWS.md](../WINDOWS.md).
