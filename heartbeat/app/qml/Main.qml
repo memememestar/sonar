@@ -53,7 +53,7 @@ ApplicationWindow {
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
-            Hint { text: "Mic"; tip: "Microphone. Start with the Mac's own mic (one clock with the speaker). An iPhone over Continuity may filter out 18 kHz: untested." }
+            Hint { text: "Mic"; tip: "Microphone. Start with the Mac's own mic (one clock with the speaker). An iPhone over Continuity may filter out high tones: untested." }
             ComboBox {
                 id: inBox
                 Layout.preferredWidth: 250
@@ -85,18 +85,18 @@ ApplicationWindow {
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
-            Hint { text: "Tones (Hz)"; tip: "1–4 tones, comma separated, spaced by multiples of 50 Hz. Default 18000, 18500 (inaudible to most adults). If the Mac plays 18 kHz badly, try 17000, 17500." }
+            Hint { text: "Tones (Hz)"; tip: "1–4 tones, comma separated, spaced by multiples of 50 Hz. Default 16000, 16500: MacBook speakers get much weaker above 16 kHz. 17000, 17500 is quieter to the ear but weaker." }
             TextField {
                 Layout.preferredWidth: 150
                 text: heart.tones
                 enabled: !heart.running
                 onEditingFinished: heart.tones = text
             }
-            Button { text: "Default"; enabled: !heart.running; flat: true; onClicked: heart.tones = "18000, 18500"
-                ToolTip.visible: hovered; ToolTip.text: "18 000 + 18 500 Hz" }
+            Button { text: "Default"; enabled: !heart.running; flat: true; onClicked: heart.tones = "16000, 16500"
+                ToolTip.visible: hovered; ToolTip.text: "16 000 + 16 500 Hz: what MacBook speakers play well" }
             Button { text: "17 kHz"; enabled: !heart.running; flat: true; onClicked: heart.tones = "17000, 17500"
                 ToolTip.visible: hovered; ToolTip.text: "17 000 + 17 500 Hz, for speakers that are weak at 18 kHz" }
-            Hint { text: "Volume"; tip: "Tone amplitude. Start at 0.2 with the Mac volume at 50–70 %. Raise it if the level is below −60 dBFS. Children and animals may hear 18 kHz." }
+            Hint { text: "Volume"; tip: "Tone amplitude. Start at 0.2 with the Mac volume at 50–70 %. Raise it if the level is below −60 dBFS. Children and animals may hear 16 kHz." }
             Slider { from: 0.02; to: 1; value: heart.amp; Layout.preferredWidth: 120; onMoved: heart.amp = value }
             Label { text: heart.amp.toFixed(2); color: win.dim; Layout.preferredWidth: 32 }
             Hint { text: "Window"; tip: "Seconds analysed per reading. Longer = steadier, slower to react. 20 s is a good start." }

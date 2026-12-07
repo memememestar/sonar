@@ -7,7 +7,7 @@
    heartbeat --demo out.wav [scene]          write a synthetic recording to test the pipeline
 
    Options:  --mic N --spk N       device numbers from --list (default: system default)
-             --tones 18000,18500   tone frequencies in Hz (1-4, multiples of 50 Hz apart)
+             --tones 16000,16500   tone frequencies in Hz (1-4, multiples of 50 Hz apart)
              --amp 0.2             speaker amplitude 0..1
              --window 20           analysis window, seconds (10-60)
              --seconds S           stop after S seconds (live) / demo length (default 40)

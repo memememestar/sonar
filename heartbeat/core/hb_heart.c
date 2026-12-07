@@ -34,7 +34,7 @@ hb_params hb_defaults(void)
     hb_params p;
     memset(&p, 0, sizeof p);
     p.ntones = 2;
-    p.tones_hz[0] = 18000; p.tones_hz[1] = 18500;
+    p.tones_hz[0] = 16000; p.tones_hz[1] = 16500;   /* MacBook Air speaker: -41 dBFS at 16 kHz, -57 at 18 kHz (measured) */
     p.window_s = 20;
     p.hr_lo = 0.75; p.hr_hi = 3.0;
     p.good_db = 14; p.weak_db = 10; p.agree_bpm = 6;

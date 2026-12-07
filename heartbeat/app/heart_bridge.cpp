@@ -83,7 +83,7 @@ void Heart::start(int input, int output)
         bool ok; double f = t.toDouble(&ok);
         if (ok && f > 20 && p.ntones < SC_VT_MAX_TONES) p.tones_hz[p.ntones++] = f;
     }
-    if (!p.ntones) { setStatus(QStringLiteral("Enter 1–4 tone frequencies in Hz, e.g. 18000, 18500")); return; }
+    if (!p.ntones) { setStatus(QStringLiteral("Enter 1–4 tone frequencies in Hz, e.g. 16000, 16500")); return; }
     p.window_s = m_window;
     m_params = p;
     sc_vitals_params vp = hb_tone_params(&p);

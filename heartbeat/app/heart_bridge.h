@@ -113,7 +113,7 @@ private:
     int m_defIn = 0, m_defOut = 0;
     bool m_running = false;
     QString m_status, m_details, m_hint;
-    QString m_tones = QStringLiteral("18000, 18500");
+    QString m_tones = QStringLiteral("16000, 16500");
     double m_amp = 0.2, m_window = 20;
     bool m_simulate = false, m_simPerson = true, m_simHold = false;
     double m_simBpm = 72, m_simEchoDb = -20;

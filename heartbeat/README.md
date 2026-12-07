@@ -7,7 +7,7 @@
 > compared with a pulse oximeter on people. Do not use it to make any decision about a patient.
 
 The program measures heartbeats **without touching the person**. The Mac's speaker plays a high,
-steady tone (18,000 Hz, almost inaudible). The sound bounces off the chest and comes back to the
+steady tone (16,000 Hz by default, hard to hear for most adults). The sound bounces off the chest and comes back to the
 microphone, and the program measures how much the chest moves with each beat (about 0.1 to
 0.5 mm). No wall or anything like that is involved: the patient sits 20–40 cm from the computer.
 
@@ -18,8 +18,8 @@ specialised for the heart.
 
 ## 1. How it works (high-school physics)
 
-**Wave and wavelength.** Sound is a wave. With speed v = 343 m/s and frequency f = 18,000 Hz, the
-wavelength is λ = v / f ≈ 19 mm.
+**Wave and wavelength.** Sound is a wave. With speed v = 343 m/s and frequency f = 16,000 Hz, the
+wavelength is λ = v / f ≈ 21 mm.
 
 **Phase.** The sound coming back from the chest arrives slightly late. If the chest moves forward
 by a distance x, the round trip gets 2x shorter, and the returning wave is "ahead" by a fraction
@@ -27,8 +27,8 @@ by a distance x, the round trip gets 2x shorter, and the returning wave is "ahea
 
     Δφ = 4π · x / λ
 
-For the heart, x ≈ 0.2 mm, so Δφ ≈ 4π · 0.2 / 19 ≈ 0.13 rad (about 7.5°). That is small but
-measurable. With a low 1,500 Hz tone (λ ≈ 23 cm) it would be only 0.01 rad, twelve times less.
+For the heart, x ≈ 0.2 mm, so Δφ ≈ 4π · 0.2 / 21 ≈ 0.12 rad (about 7°). That is small but
+measurable. With a low 1,500 Hz tone (λ ≈ 23 cm) it would be only 0.01 rad, ten times less.
 That is why we use a high tone (almost ultrasound) and keep the patient close.
 
 **Separating the chest from the room.** The mic picks up the direct sound from the speaker and
@@ -150,9 +150,13 @@ reading never appears, go back to the Mac's mic. This **has not been tested yet*
 ### 4.4 Volume
 
 * Mac volume at about 50–70 %. The program plays at `--amp 0.2` (20 % of full scale) by default.
-* Almost no adult hears 18,000 Hz, but **children, young people and animals may hear it** and
-  find it annoying. Never put your ear against the speaker. If someone complains, lower `--amp`.
-* If the computer does not play 18 kHz well, try `--tones 17000,17500`.
+* **Which tones:** the MacBook Air speaker gets much weaker above 16 kHz. Measured on Meir's
+  MacBook Air (speaker → its own mic, volume 0.2, Mac volume 56 %): 1–15 kHz ≈ −22 to −33 dBFS,
+  16 kHz −41, 17 kHz −55, 18 kHz −57, 19 kHz −73, 20 kHz −95, 21 kHz+ nothing. That is why the
+  default is `16000,16500`. With a better external speaker, `18000,18500` is less audible.
+* Many adults don't hear 16 kHz, but **children, young people and animals may hear it** and find
+  it annoying. Never put your ear against the speaker. If it bothers someone, try
+  `--tones 17000,17500` (quieter to the ear, weaker signal) or lower `--amp`.
 
 ### 4.5 Patient position
 
@@ -215,7 +219,7 @@ If you see `tip: hold your breath…`, the program sees the breathing but not th
 |---|---|---|
 | `--list` | | lists microphones and speakers |
 | `--mic N`, `--spk N` | system default | chooses the devices |
-| `--tones f1,f2` | `18000,18500` | tones played (1 to 4, spaced by multiples of 50 Hz) |
+| `--tones f1,f2` | `16000,16500` | tones played (1 to 4, spaced by multiples of 50 Hz) |
 | `--amp A` | `0.2` | tone volume (0 to 1) |
 | `--window S` | `20` | seconds analysed per reading (10–60). More = steadier, slower to react |
 | `--seconds S` | no limit | stops after S seconds |

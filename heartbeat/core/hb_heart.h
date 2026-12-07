@@ -24,7 +24,7 @@ extern "C" {
 
 typedef struct {
     int    ntones;
-    double tones_hz[SC_VT_MAX_TONES];  /* default 18000, 18500 */
+    double tones_hz[SC_VT_MAX_TONES];  /* default 16000, 16500 (MacBook speakers fade above 16 kHz) */
     double window_s;     /* default 20 s (10-60) */
     double hr_lo, hr_hi; /* heart band, Hz (default 0.75-3.0 = 45-180 /min) */
     double good_db;      /* heart SNR for a "good" reading (default 14 dB; also needs agreement and pulse regularity) */

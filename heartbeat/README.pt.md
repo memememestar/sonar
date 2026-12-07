@@ -7,7 +7,7 @@
 > nem comparado com um oxímetro em pessoas. Não use para decidir nada sobre um paciente.
 
 O programa mede os batimentos do coração **sem encostar na pessoa**. O alto-falante do Mac toca um
-som agudo e constante (18 000 Hz, quase inaudível), o som bate no peito e volta para o
+som agudo e constante (16 000 Hz por padrão, o alto-falante do MacBook enfraquece muito acima de 16 kHz), o som bate no peito e volta para o
 microfone, e o programa mede o quanto o peito se mexe a cada batimento (uns 0,1 a 0,5 mm).
 Não precisa de parede nem de nada parecido: o paciente fica a 20–40 cm do computador.
 
@@ -199,7 +199,7 @@ Se aparecer `tip: hold your breath…`, o programa está vendo a respiração ma
 |---|---|---|
 | `--list` | | lista microfones e alto-falantes |
 | `--mic N`, `--spk N` | padrão do sistema | escolhe os aparelhos |
-| `--tones f1,f2` | `18000,18500` | frequências tocadas (1 a 4, separadas por múltiplos de 50 Hz) |
+| `--tones f1,f2` | `16000,16500` | frequências tocadas (1 a 4, separadas por múltiplos de 50 Hz) |
 | `--amp A` | `0.2` | volume do tom (0 a 1) |
 | `--window S` | `20` | segundos analisados por leitura (10–60). Mais = mais estável, mais lento para reagir |
 | `--seconds S` | sem limite | para depois de S segundos |
