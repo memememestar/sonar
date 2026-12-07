@@ -1,0 +1,22 @@
+# Starts the ready-made windows/EchoPulse-windows.zip on a clean Windows machine (no Java installed by us)
+# and checks that the app stays open.
+name: Check ready-made EchoPulse.exe
+on:
+  push:
+    paths: ["windows/**", ".github/workflows/check-echopulse-exe.yml"]
+  workflow_dispatch:
+jobs:
+  smoke:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip and start EchoPulse.exe for 15 seconds
+        shell: pwsh
+        run: |
+          Expand-Archive windows\EchoPulse-windows.zip -DestinationPath try
+          $p = Start-Process -FilePath "try\EchoPulse\EchoPulse.exe" -PassThru
+          Start-Sleep -Seconds 15
+          $java = Get-Process javaw -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "*try\EchoPulse\runtime*" }
+          if ($p.HasExited -or -not $java) { Write-Host "::error::EchoPulse closed by itself (exit code $($p.ExitCode))"; exit 1 }
+          Write-Host "EchoPulse started and stayed open: OK (window: '$($java.MainWindowTitle)')"
+          Stop-Process -Id $java.Id -Force
