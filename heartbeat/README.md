@@ -1,5 +1,7 @@
 # HeartScope: frequência cardíaca por ultrassom (sem contato)
 
+> 🇮🇱 [המדריך בעברית](README.he.md)
+
 > **Protótipo de hackathon. Não é um aparelho médico.** Até agora só foi testado com sinais
 > simulados no computador (Linux). Ainda não foi testado num Mac de verdade, com som de verdade,
 > nem comparado com um oxímetro em pessoas. Não use para decidir nada sobre um paciente.
