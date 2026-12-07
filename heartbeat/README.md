@@ -230,6 +230,12 @@ If you see `tip: hold your breath…`, the program sees the breathing but not th
 
 ---
 
+### Compare with a Garmin watch
+
+To check HeartScope against a watch's heart-rate broadcast (for the statistics), see
+[reference/README.md](reference/README.md): `reference/compare_session.sh` logs both on the same
+clock and pairs them.
+
 ## 6. What was tested (and what wasn't)
 
 **Tested, in simulation only** (`ctest`, 20 checks, Linux). The simulated patient has pulse-shaped
