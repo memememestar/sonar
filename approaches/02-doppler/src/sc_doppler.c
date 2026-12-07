@@ -26,6 +26,7 @@ struct sc_doppler {
     double  w2[NTAP2], b2i[NTAP2], b2q[NTAP2];
     /* clutter removal */
     double  ahp, mi, mq; int primed;
+    double  ci, cq, zpi, zpq; /* carrier rotation tracker: slow average of z[n] * conj(z[n-1]) */
     double  zi, zq;          /* newest raw baseband */
     /* history of clutter-removed baseband */
     int     nfft, hpos;
@@ -120,6 +121,7 @@ void sc_doppler_reset(sc_doppler *d)
     memset(d->b2i, 0, sizeof d->b2i); memset(d->b2q, 0, sizeof d->b2q);
     memset(d->hi, 0, sizeof(double) * d->nfft); memset(d->hq, 0, sizeof(double) * d->nfft);
     d->mi = d->mq = d->zi = d->zq = 0; d->primed = 0;
+    d->ci = d->cq = d->zpi = d->zpq = 0;
     d->hpos = 0; d->produced = 0; d->t = 0;
     for (int i = 0; i < d->nfft; i++) d->spec[i] = -300;
 }
@@ -135,9 +137,21 @@ static void stage2_out(sc_doppler *d, double zi, double zq)
     if (d->produced < WARMUP) {                 /* let the FIRs fill before learning the clutter */
         d->mi = zi; d->mq = zq;
     } else {
-        d->mi += d->ahp * (zi - d->mi);
-        d->mq += d->ahp * (zq - d->mq);
+        /* The static echo is not exactly at 0 Hz when the speaker and the mic run on different
+           clocks (a phone + a Bluetooth speaker: ~0.1 Hz). A plain running mean lags such a slowly
+           rotating carrier and leaves a residue that leaks into the Doppler band. So track the
+           carrier's rotation per sample (it dominates z) and let the clutter estimate rotate with it. */
+        double pi_ = zi * d->zpi + zq * d->zpq, pq = zq * d->zpi - zi * d->zpq;   /* z * conj(z_prev) */
+        double b = d->ahp * 0.25;                                                 /* ~4x slower than the clutter filter */
+        d->ci += b * (pi_ - d->ci); d->cq += b * (pq - d->cq);
+        double w = atan2(d->cq, d->ci), wmax = 2 * M_PI * 0.5 / d->bb;           /* follow at most +-0.5 Hz */
+        if (w > wmax) w = wmax;
+        if (w < -wmax) w = -wmax;
+        double c = cos(w), sn = sin(w), ri = d->mi * c - d->mq * sn, rq = d->mi * sn + d->mq * c;
+        d->mi = ri + d->ahp * (zi - ri);
+        d->mq = rq + d->ahp * (zq - rq);
     }
+    d->zpi = zi; d->zpq = zq;
     d->hi[d->hpos] = zi - d->mi;
     d->hq[d->hpos] = zq - d->mq;
     d->hpos = (d->hpos + 1) % d->nfft;
