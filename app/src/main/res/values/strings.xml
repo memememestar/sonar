@@ -1,0 +1,86 @@
+<resources>
+    <string name="app_name">EchoPulse</string>
+    <string name="app_tagline">Active FMCW Ultrasonic Heart Rhythm &amp; Breathing Sonar</string>
+
+    <!-- Navigation -->
+    <string name="nav_monitor">Monitor</string>
+    <string name="nav_spectrum">Signal Lab</string>
+    <string name="nav_tuning">Tuning &amp; Log</string>
+
+    <!-- Top bar & status -->
+    <string name="action_positioning_guide">Positioning guide</string>
+    <string name="action_recalibrate_beamformer">Re-optimize beamformer</string>
+    <string name="status_ready">Standby</string>
+    <string name="status_calibrating">Optimizing H</string>
+    <string name="status_locked">Rhythm Locked</string>
+    <string name="status_motion">Hold Still</string>
+    <string name="status_weak_echo">Weak Echo</string>
+    <string name="status_permission_needed">Mic Required</string>
+    <string name="status_error">Audio Error</string>
+
+    <!-- Actions -->
+    <string name="action_start_sonar">Start 18–22 kHz FMCW Scan</string>
+    <string name="action_stop_sonar">Stop Sonar</string>
+    <string name="action_save_snapshot">Save Reading</string>
+    <string name="action_grant_microphone">Allow Microphone</string>
+    <string name="action_close">Got It</string>
+    <string name="action_clear_log">Clear All</string>
+
+    <!-- Vital Cards -->
+    <string name="label_heart_rate">Heart Rhythm</string>
+    <string name="unit_bpm">BPM</string>
+    <string name="label_breathing_rate">Breathing &amp; HRV</string>
+    <string name="unit_brpm">BrPM</string>
+    <string name="label_confidence">Confidence</string>
+    <string name="label_carrier_snr">FMCW SNR</string>
+    <string name="label_beamformer_sinr">Max-SINR</string>
+    <string name="label_displacement">Chest Delta</string>
+    <string name="label_placeholder_dash">--</string>
+
+    <!-- Breath Phase -->
+    <string name="breath_inhaling">Inhaling</string>
+    <string name="breath_exhaling">Exhaling</string>
+    <string name="breath_neutral">Steady</string>
+
+    <!-- Oscilloscope Tabs -->
+    <string name="trace_cardiac_iq">I/Q Beats</string>
+    <string name="trace_rr_series">R–R (ms)</string>
+    <string name="trace_respiration">Breath</string>
+    <string name="trace_impulse_echo">Echo &lt;1m</string>
+
+    <!-- Signal Lab -->
+    <string name="lab_title">FMCW Signal Lab</string>
+    <string name="lab_subtitle">Channel impulse response, 1 m echo suppression, self-supervised Max-SINR beamformer &amp; R–R rhythm series</string>
+    <string name="lab_impulse_title">Channel Impulse Response (Eq. 4–5)</string>
+    <string name="lab_rr_title">Beat-to-Beat R–R Interval Series (ms)</string>
+    <string name="lab_rf_spectrum_title">FMCW Chirp Reflection Spectrum (16–23 kHz)</string>
+    <string name="lab_beamformer_title">Self-Supervised Max-SINR Beamformer (Eq. 10)</string>
+
+    <!-- Tuning & Log -->
+    <string name="tuning_title">FMCW Sonar Calibration</string>
+    <string name="tuning_band_preset">Linear FMCW Sweep Band (T = 50 ms)</string>
+    <string name="tuning_echo_cutoff">Multipath Echo Suppression Cutoff (D)</string>
+    <string name="tuning_echo_hint">Raised-cosine window eliminates coarse reflections beyond D (paper default: 1.0 m) so others in the room do not interfere.</string>
+    <string name="tuning_tx_gain">Transmit Amplitude</string>
+    <string name="tuning_stereo_mics">Dual-Mic Stereo Array Beamforming</string>
+    <string name="tuning_stereo_hint">Uses both top and bottom device microphones when supported to increase spatial SINR across microphones and frequencies.</string>
+    <string name="tuning_mic_source">Microphone Pipeline</string>
+
+    <!-- Session Log -->
+    <string name="log_title">Session Snapshots</string>
+    <string name="log_empty_title">No saved readings yet</string>
+    <string name="log_empty_subtitle">Start an 18–22 kHz FMCW scan, let the self-supervised beamformer lock, and tap Save Reading to log HR, R–R, and HRV.</string>
+
+    <!-- Permission & Guide -->
+    <string name="permission_card_title">Microphone Access Required</string>
+    <string name="permission_card_body">EchoPulse emits an inaudible 18–22 kHz FMCW ultrasonic sweep and records reflections off your chest to extract individual heartbeats and breathing. All audio stays strictly on-device.</string>
+    <string name="guide_title">Clinical Study Placement (Wang et al.)</string>
+    <string name="guide_step_1">Place the device 40–60 cm (16–24 in) in front of your chest at chest level with speaker and mic aimed toward you.</string>
+    <string name="guide_step_2">Sit still in a quiet environment with media volume at 70–85%. Distant echoes beyond 1 m are automatically suppressed.</string>
+    <string name="guide_step_3">Remain still for 6–15 seconds while the self-supervised Max-SINR beamformer learns weights H to separate heartbeats from breathing.</string>
+    <string name="medical_disclaimer">Based on Wang et al. (Communications Biology, 2021). Experimental acoustic research tool — not a certified medical or diagnostic device.</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_positioning_diagram">Diagram showing smartphone positioned in front of chest emitting ultrasonic sonar waves</string>
+    <string name="cd_delete_snapshot">Delete saved snapshot</string>
+</resources>

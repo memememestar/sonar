@@ -1,0 +1,6 @@
+{
+  "name": "EchoPulse",
+  "description": "Contactless ultrasonic acoustic sonar monitor that emits high-frequency sound waves and analyzes reflections to detect heart rate and breathing rate in real time.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,35 @@
+name: Build Windows Desktop App
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build jar
+        shell: bash
+        run: ./gradlew :desktop:jar --no-daemon
+
+      - name: Package EchoPulse.exe (jpackage)
+        shell: pwsh
+        run: |
+          jpackage --type app-image --name EchoPulse `
+            --input desktop/build/libs `
+            --main-jar EchoPulseDesktop.jar `
+            --main-class com.echopulse.desktop.EchoPulseDesktopApp `
+            --dest desktop/build/windows-dist
+          Compress-Archive -Path desktop/build/windows-dist/EchoPulse -DestinationPath EchoPulse-windows.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EchoPulse-windows
+          path: EchoPulse-windows.zip
