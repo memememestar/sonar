@@ -22,6 +22,7 @@ The main tool right now is **SoundScope**, a test bench that does two things:
 | [`approaches/02-doppler/`](approaches/02-doppler/) | **Approach 2: CW Doppler** motion detector: speed and direction of a moving person. App: **DopplerScope**, plus CLI and test guide. | you want to detect movement behind a wall |
 | [`approaches/03-vitals/`](approaches/03-vitals/) | **Approach 3: breathing** of a still person from the phase of a reflected tone. App: **VitalScope**, plus CLI, Python tool and test guide. | you want to test breathing / micro-motion detection |
 | [`approaches/04-sar/`](approaches/04-sar/) | **Approach 4: chirp ranging + SAR imaging**, a top-down picture of objects behind a wall. App: **SARScope**, plus CLI and test guide. | you want to try through-wall imaging |
+| [`heartbeat/`](heartbeat/) | **HeartScope: heart rate without contact** (project pivot, no wall). 18 kHz tone + echo phase, built on approach 3. Terminal program, guide in Portuguese. Simulation-tested only, not a medical device. | you want to measure heart rate |
 | [`docs/`](docs/) | Team documentation (below). | everyone |
 
 Every approach app has a **Simulate** mode (no hardware needed) and a `LIVE_DEMO_SETUP.md` test guide in its folder. **Windows users: see [WINDOWS.md](WINDOWS.md)** to build the apps, or download them ready-built from the Actions tab.
