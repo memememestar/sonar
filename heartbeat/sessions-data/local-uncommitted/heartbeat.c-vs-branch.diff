@@ -1,0 +1,93 @@
+diff --git a/heartbeat/cli/heartbeat.c b/heartbeat/cli/heartbeat.c
+index a041691..dfd8186 100644
+--- a/heartbeat/cli/heartbeat.c
++++ b/heartbeat/cli/heartbeat.c
+@@ -12,7 +12,9 @@
+              --window 20           analysis window, seconds (10-60)
+              --seconds S           stop after S seconds (live) / demo length (default 40)
+              --record f.wav        live: save stereo WAV (L = mic, R = tones) for later --file
+-             --csv f.csv           one line per estimate
++             --csv f.csv           one line per estimate (unix_s column = wall clock, for comparing
++                                   with a Garmin watch: see reference/README.md)
++             --t0 UNIX             --file: wall-clock time of the recording's first sample
+    Demo scene: --bpm 72 --breath 15 (/min) --depth 4 (mm) --hold (breath held) --heart-mm 0.2
+                --echo-db -20 (chest echo re static) --drift 0 (ppm) --noise 0.002 --empty */
+ #include "hb_heart.h"
+@@ -95,18 +97,33 @@ static void print_status(double t, const hb_result *r)
+     fflush(stdout);
+ }
+ 
++/* Wall-clock time (Unix seconds) of sample 0, so rows can be lined up with a reference
++   device (e.g. a Garmin watch logged by reference/garmin_hr.py). Live: set at start.
++   --file: from --t0 (default 0 = unknown). */
++static double g_t0 = 0, g_window = 20;
++static double wall_now(void)
++{
++#ifdef _WIN32
++    FILETIME ft; GetSystemTimeAsFileTime(&ft);
++    return ((((uint64_t)ft.dwHighDateTime << 32) | ft.dwLowDateTime) / 1e7) - 11644473600.0;
++#else
++    struct timespec ts; clock_gettime(CLOCK_REALTIME, &ts);
++    return ts.tv_sec + ts.tv_nsec * 1e-9;
++#endif
++}
++
+ static FILE *csv_open(const char *path)
+ {
+     if (!path) return NULL;
+     FILE *f = fopen(path, "w");
+-    if (f) fprintf(f, "t_s,quality,bpm,bpm_spectrum,bpm_autocorr,snr_db,regularity,breathing,breath_per_min,motion,tone_hz,level_dbfs,drift_ppm\n");
++    if (f) fprintf(f, "unix_s,window_s,t_s,quality,bpm,bpm_spectrum,bpm_autocorr,snr_db,regularity,breathing,breath_per_min,motion,tone_hz,level_dbfs,drift_ppm\n");
+     else fprintf(stderr, "cannot write %s\n", path);
+     return f;
+ }
+ static void csv_row(FILE *f, double t, const hb_result *r)
+ {
+     if (!f || !r->valid) return;
+-    fprintf(f, "%.2f,%d,%.2f,%.2f,%.2f,%.2f,%.3f,%d,%.2f,%d,%.0f,%.2f,%.3f\n", t, r->quality, r->bpm, r->bpm_spec, r->bpm_acf,
++    fprintf(f, "%.3f,%.1f,%.2f,%d,%.2f,%.2f,%.2f,%.2f,%.3f,%d,%.2f,%d,%.0f,%.2f,%.3f\n", g_t0 > 0 ? g_t0 + t : 0, g_window, t, r->quality, r->bpm, r->bpm_spec, r->bpm_acf,
+             r->snr_db, r->acf, r->breathing, r->breath_bpm, r->motion, r->tone_hz, r->level_db, r->drift_ppm);
+     fflush(f);
+ }
+@@ -216,6 +233,7 @@ static int run_live(int mic, int spk, hb_params p, double amp, double secs, cons
+     sc_wav w = { 0 };
+     if (rec && sc_wav_open(&w, rec, sr, 2) != 0) { fprintf(stderr, "cannot write %s\n", rec); rec = NULL; }
+     FILE *cf = csv_open(csv);
++    g_t0 = wall_now();
+     signal(SIGINT, on_sigint);
+     static float buf[65536], st[131072], ref[65536];
+     double ph[SC_VT_MAX_TONES] = { 0 }, t = 0, next = 1;
+@@ -243,7 +261,7 @@ static int run_live(int mic, int spk, hb_params p, double amp, double secs, cons
+     vt_audio_set_amp(0);
+     sleep_ms(250);
+     vt_audio_stop();
+-    if (rec) { sc_wav_close(&w); printf("recording saved to %s\n", rec); }
++    if (rec) { sc_wav_close(&w); printf("recording saved to %s (to re-analyse with wall-clock times: --file %s --t0 %.3f)\n", rec, rec, g_t0); }
+     if (vt_audio_dropped()) printf("warning: %llu samples dropped\n", (unsigned long long)vt_audio_dropped());
+     print_summary(&r);
+     if (cf) fclose(cf);
+@@ -273,6 +291,7 @@ int main(int argc, char **argv)
+         else if (ARG("--seconds")) secs = atof(nx);
+         else if (ARG("--record")) rec = nx;
+         else if (ARG("--csv")) csv = nx;
++        else if (ARG("--t0")) g_t0 = atof(nx);
+         else if (ARG("--file")) file = nx;
+         else if (ARG("--demo")) demo = nx;
+         else if (ARG("--bpm")) sim.heart_bpm = atof(nx);
+@@ -286,7 +305,7 @@ int main(int argc, char **argv)
+             fprintf(stderr, "unknown option %s\n"
+                             "usage: heartbeat [--list] [--mic N] [--spk N] [--tones f1,f2] [--amp A] [--window S]\n"
+                             "                  [--seconds S] [--record f.wav] [--csv f.csv]\n"
+-                            "       heartbeat --file rec.wav [--tones ...]\n"
++                            "       heartbeat --file rec.wav [--tones ...] [--csv f.csv] [--t0 UNIX]\n"
+                             "       heartbeat --demo out.wav [--seconds 40] [--bpm 72] [--breath 15] [--depth 4] [--hold]\n"
+                             "                  [--heart-mm 0.2] [--echo-db -20] [--drift 0] [--noise 0.002] [--empty]\n", a);
+             return 2;
+@@ -301,6 +320,7 @@ int main(int argc, char **argv)
+         vt_audio_shutdown();
+         return 0;
+     }
++    g_window = p.window_s;
+     if (demo) return run_demo(demo, p, secs > 0 ? secs : 40, amp, sim);
+     if (file) return run_file(file, p, tones_given, csv);
+     return run_live(mic, spk, p, amp, secs, rec, csv);
