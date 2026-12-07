@@ -12,6 +12,9 @@
 
 היא מבוססת על גישה 3 של הפרויקט (`approaches/03-vitals`, נשימה לפי מעקב פאזה), אבל הותאמה ללב.
 
+
+> **אפליקציה עם חלון:** כש-Qt מותקן (`brew install qt`), הפקודה `cmake -S . -B build -DCMAKE_PREFIX_PATH="$(brew --prefix qt)" && cmake --build build -j` בונה גם את `build/HeartScope.app`, עם אותן הגדרות וקריאות כמו במדריך הזה (באנגלית) ומצב **Simulate**. ראה את ה-README באנגלית.
+
 ---
 
 ## 1. איך זה עובד (פיזיקה של תיכון)

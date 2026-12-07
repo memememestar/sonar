@@ -38,6 +38,8 @@ enum { HB_NONE = 0, HB_WEAK = 1, HB_GOOD = 2 };
 
 #define HB_RATE      50.0   /* baseband / analysis rate, Hz */
 #define HB_MAX_TRACE 3000   /* 60 s at HB_RATE */
+#define HB_SPEC_N    256
+#define HB_SPEC_MAX_HZ 4.0
 typedef struct {
     int    valid;          /* enough data (>= 10 s) */
     double seconds;        /* data analysed */
@@ -53,6 +55,8 @@ typedef struct {
     int    phase_mode;     /* 1 = true phase (circle fit), 0 = small-arc linear proxy */
     int    tone;           /* index of the tone used */
     double tone_hz, level_db, drift_ppm;
+    /* spectrum of the chest velocity (breathing removed), dB re max, HB_SPEC_N points 0..HB_SPEC_MAX_HZ */
+    float  spec[256];
     int    ntrace;         /* pulse trace at HB_RATE (chest velocity, heart band), oldest first, max |x| = 1 */
     float  pulse[HB_MAX_TRACE];
 } hb_result;

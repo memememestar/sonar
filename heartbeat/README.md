@@ -83,7 +83,24 @@ cmake --build build -j
 ctest --test-dir build          # runs the simulated tests; should say "100% tests passed"
 ```
 
-No Qt needed: this version is a terminal program.
+This builds the terminal program `heartbeat`. To also build the **HeartScope window app**
+(needs Qt 6, the same as the other Scope apps):
+
+```sh
+brew install qt                 # once
+cmake -S . -B build -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"
+cmake --build build -j
+open build/HeartScope.app       # allow microphone access when asked
+```
+
+![HeartScope with a simulated patient](docs/heartscope-sim.png)
+
+In the app you choose the mic, speaker, tones, volume and window at the top, press **Start**,
+and read the heart rate, its quality (GOOD / WEAK / NO READING), signal strength, regularity and
+breathing on the left. On the right are the pulse of the last 10 s, the heart-rate trend since
+Start, and the rate spectrum. Tick **Simulate** to try it with a simulated patient (sliders for
+heart rate, chest echo and holding the breath). **Record** saves a WAV for later analysis.
+Everything below about the terminal program applies to the app too.
 
 First test, with no sound at all (simulated patient):
 
@@ -250,6 +267,7 @@ data.
 |---|---|
 | `core/hb_heart.c/.h` | the algorithm (plain C, no Qt, no audio): demodulation, drift, circle fit, breathing removal, spectrum, autocorrelation, simulator |
 | `cli/heartbeat.c` | the terminal program |
+| `app/` | the HeartScope window app (Qt 6 + QML), a thin layer over the same core |
 | `tests/test_heart.c` | the simulated tests |
 
 It uses `mac/core` (FFT, WAV, miniaudio) and `approaches/03-vitals/core` (tone generator and live

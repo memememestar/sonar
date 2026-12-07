@@ -14,6 +14,9 @@ Não precisa de parede nem de nada parecido: o paciente fica a 20–40 cm do com
 Ele se baseia na abordagem 3 do projeto (`approaches/03-vitals`, respiração por rastreamento de
 fase), mas foi especializado para o coração.
 
+
+> **App com janela:** com o Qt instalado (`brew install qt`), `cmake -S . -B build -DCMAKE_PREFIX_PATH="$(brew --prefix qt)" && cmake --build build -j` também cria `build/HeartScope.app`, com as mesmas configurações e leituras deste guia (em inglês) e um modo **Simulate**. Veja o README em inglês.
+
 ---
 
 ## 1. Como funciona (física do ensino médio)

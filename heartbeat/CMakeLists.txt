@@ -1,10 +1,12 @@
 cmake_minimum_required(VERSION 3.21)
-project(HeartScope VERSION 0.1.0 LANGUAGES C)
+project(HeartScope VERSION 0.1.0 LANGUAGES C CXX)
 
 # Heart-rate monitor by ultrasonic echo phase tracking (no wall). Reuses the approach #3 phase
 # tracker (../approaches/03-vitals/core) and the shared C core (../mac/core) without changing them.
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
@@ -35,3 +37,27 @@ enable_testing()
 add_executable(test_heart tests/test_heart.c)
 target_link_libraries(test_heart PRIVATE hbcore)
 add_test(NAME heart COMMAND test_heart)
+
+# Window app (Qt 6 + QML). Built when Qt 6 is found (macOS: brew install qt, then
+# cmake -S . -B build -DCMAKE_PREFIX_PATH="$(brew --prefix qt)").
+option(HEART_BUILD_APP "Build the HeartScope Qt/QML app" ON)
+if(HEART_BUILD_APP)
+  find_package(Qt6 6.4 QUIET COMPONENTS Quick QuickControls2)
+  if(NOT Qt6_FOUND)
+    message(STATUS "Qt 6 not found: building only the terminal program and tests")
+  else()
+    set(CMAKE_AUTOMOC ON)
+    qt_add_executable(HeartScope WIN32 MACOSX_BUNDLE
+      app/main.cpp
+      app/heart_bridge.cpp app/heart_bridge.h
+      app/heart_views.cpp app/heart_views.h)
+    qt_add_resources(HeartScope "qml" PREFIX "/" BASE app FILES app/qml/Main.qml)
+    target_link_libraries(HeartScope PRIVATE hbcore Qt6::Quick Qt6::QuickControls2)
+    set_target_properties(HeartScope PROPERTIES
+      MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/app/Info.plist.in"
+      MACOSX_BUNDLE_GUI_IDENTIFIER "local.hackathon.heartscope"
+      MACOSX_BUNDLE_BUNDLE_NAME "HeartScope"
+      MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+      MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}")
+  endif()
+endif()

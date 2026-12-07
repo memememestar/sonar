@@ -413,6 +413,18 @@ int hb_analyze(hb *h, hb_result *r)
         t.tone = k; t.tone_hz = h->p.tones_hz[k];
         t.bpm_spec = e.bpm_spec; t.bpm_acf = e.bpm_acf; t.snr_db = e.snr_db; t.acf = e.acf;
         *r = t;
+        /* h->pw still holds this tone's velocity spectrum (from estimate) */
+        {
+            double pmax = 1e-30;
+            int top = (int)(HB_SPEC_MAX_HZ / df) + 1;
+            for (int i = (int)(0.5 / df); i <= top; i++) if (h->pw[i] > pmax) pmax = h->pw[i];
+            for (int i = 0; i < HB_SPEC_N; i++) {
+                double fi = HB_SPEC_MAX_HZ * i / (HB_SPEC_N - 1) / df;
+                int j = (int)fi; double u = fi - j;
+                double pv = h->pw[j] * (1 - u) + h->pw[j + 1] * u;
+                r->spec[i] = (float)(10 * log10(pv / pmax));
+            }
+        }
         /* pulse trace for display: h->bp holds this tone's band-passed velocity */
         double mx = 1e-30;
         for (int i = 0; i < n; i++) if (fabs(h->bp[i]) > mx) mx = fabs(h->bp[i]);
