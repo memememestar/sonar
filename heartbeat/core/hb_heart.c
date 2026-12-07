@@ -194,8 +194,10 @@ static est estimate(hb *h, const double *d, int n, double fb)
     for (int i = 0; i < n; i++) x[i] = d[i] - m;
     /* 0. remove breathing: fit breathing fundamental + 5 harmonics (frequency refined) and
           subtract it. Breathing moves the chest ~20x more than the heart and is never a perfect
-          sinusoid, so its harmonics land in the heart band. Then take the first difference
-          (velocity), which favours the sharp heartbeat pulse over the slow breathing. */
+          sinusoid, so its harmonics land in the heart band.
+          (Earlier versions then took the velocity, the first difference. On real recordings from
+          a MacBook that amplified noise above 3 Hz and lost the heartbeat completely, so the
+          displacement itself is used now.) */
     if (fb > 0) {
         double bf = fb, be = -1;
         for (double f = fb - 0.03; f <= fb + 0.03; f += 0.002) {
@@ -209,31 +211,29 @@ static est estimate(hb *h, const double *d, int n, double fb)
         harm_fit(x, n, bf, h->bp);
         for (int i = 0; i < n; i++) x[i] -= h->bp[i];
     }
-    for (int i = n - 1; i > 0; i--) x[i] -= x[i - 1];
-    x[0] = x[1];
-    /* 1. spectrum: harmonic-sum peak search, P(f) + P(2f) + P(3f). A heartbeat is a short pulse,
-       so it has strong harmonics (after the derivative the 2nd can beat the fundamental); summing
-       them keeps us on the true beat rate instead of twice it. */
+    /* 1. spectrum: peak search on P(f) + P(2f)/2. A heartbeat is a pulse, so it has a 2nd
+       harmonic; adding half of it keeps us on the beat rate rather than twice it. Only true local
+       maxima count, so leakage at the band edge (from breathing and posture drift) is ignored. */
     spectrum(h, x, n);
     const double df = AN_RATE / NFFT;
     int a = (int)ceil(h->p.hr_lo / df), b = (int)floor(h->p.hr_hi / df), best = -1;
     double bs = 0;
     for (int i = a; i <= b; i++) {
-        double s = h->pw[i];
-        for (int k = 2; k <= 3; k++) s += h->pw[k * i];
+        if (h->pw[i] < h->pw[i - 1] || h->pw[i] < h->pw[i + 1]) continue;
+        double s = h->pw[i] + 0.5 * h->pw[2 * i];
         if (best < 0 || s > bs) { bs = s; best = i; }
     }
     if (best < 1) return e;
     double o = parabola(log(h->pw[best - 1]), log(h->pw[best]), log(h->pw[best + 1]));
     e.bpm_spec = (best + o) * df * 60;
-    /* SNR: harmonic sum at the peak vs the same sum of median bins (0.6-10 Hz) */
-    int m0 = (int)(0.6 / df), m1 = (int)(10.0 / df), nm = m1 - m0 + 1;
+    /* SNR: the same sum at the peak vs the same sum of median bins of the heart band */
+    int m0 = (int)(h->p.hr_lo / df), m1 = (int)(h->p.hr_hi / df), nm = m1 - m0 + 1;
     double *tmp = h->re;   /* scratch */
     for (int i = 0; i < nm; i++) tmp[i] = h->pw[m0 + i];
     qsort(tmp, nm, sizeof(double), cmp_d);
-    e.snr_db = 10 * log10(bs / (3 * tmp[nm / 2]));
-    /* 2. autocorrelation of the pulse band (keeps the pulse shape: up to 8 Hz) */
-    bandpass(h, x, n, h->p.hr_lo, 8.0, h->bp);
+    e.snr_db = 10 * log10(bs / (1.5 * tmp[nm / 2]));
+    /* 2. autocorrelation of the heart band (up to 3.5 Hz) */
+    bandpass(h, x, n, h->p.hr_lo, 3.5, h->bp);
     double r0 = 0;
     for (int i = 0; i < n; i++) r0 += h->bp[i] * h->bp[i];
     int l0 = (int)ceil(AN_RATE / h->p.hr_hi), l1 = (int)ceil(AN_RATE / h->p.hr_lo);
@@ -435,6 +435,8 @@ int hb_analyze(hb *h, hb_result *r)
     /* the autocorrelation can lock onto half the period when the 2nd harmonic dominates
        (e.g. the fundamental fell on a breathing harmonic and was removed with it) */
     if (r->bpm_acf > 0 && fabs(r->bpm_acf / 2 - r->bpm_spec) <= h->p.agree_bpm) r->bpm_acf /= 2;
+    /* ...and the spectrum can pick the 2nd harmonic for the same reason */
+    if (r->bpm_acf > 0 && fabs(r->bpm_spec / 2 - r->bpm_acf) <= h->p.agree_bpm) r->bpm_spec /= 2;
     int agree = r->bpm_acf > 0 && fabs(r->bpm_spec - r->bpm_acf) <= h->p.agree_bpm;
     if (r->snr_db >= h->p.good_db && agree && r->acf >= 0.4 && !r->motion) r->quality = HB_GOOD;
     else if (r->snr_db >= h->p.weak_db && agree && r->acf >= 0.25) r->quality = HB_WEAK;

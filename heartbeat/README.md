@@ -251,6 +251,17 @@ comparison with an oximeter, arrhythmias, children, patients with obesity or thi
 simulation is optimistic: in real life there is noise, reflections that change, and people who
 move.
 
+### First real test (2026-12-07, MacBook Air, Garmin watch as reference)
+
+Three 30 s recordings at about 25 cm (watch: 54–61 bpm). The first version gave **no reading at
+all**. The recordings showed why: the tone and the chest echo were clean (−36 to −44 dBFS, the
+moving part 5–10 % of the static echo), but the step that took the chest *velocity* amplified
+noise above 3 Hz and buried the heartbeat. Without it, the estimates move into the right range
+(often 54–60 bpm late in the runs), but the heartbeat stands only 7–10 dB above the noise and is
+not regular enough for GOOD or WEAK. So it still shows `---`, which is honest at that signal
+level. What should help: sitting closer (10–15 cm), longer recordings (120 s), and an empty-room
+recording to set the thresholds on real data.
+
 ### Suggested next step (real test, 30 min)
 
 1. Mac alone, nobody in front, 2 min: it should stay on `no reading` the whole time.
