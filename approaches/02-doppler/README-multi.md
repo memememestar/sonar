@@ -44,6 +44,12 @@ cmake -S . -B build && cmake --build build -j
 ctest --test-dir build --output-on-failure        # includes the multi-phone test
 ```
 
+## Live simulator (demo fallback)
+
+Open [web-sim/DopplerSim.html](web-sim/README.md) in any browser: drag a person behind the wall or play one of
+10 scenarios, and watch the real detector code track direction and position live. `./build/dopsim` runs
+the same scenarios without a window and prints a score table.
+
 ## Try it without hardware
 
 ```bash
