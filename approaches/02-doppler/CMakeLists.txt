@@ -23,8 +23,8 @@ add_library(dopdsp STATIC
 target_include_directories(dopdsp PUBLIC src ${SC_CORE})
 
 # audio I/O from the shared core
-add_library(dopaudio STATIC ${SC_CORE}/sc_audio.c ${SC_CORE}/miniaudio_impl.c)
-target_include_directories(dopaudio PUBLIC ${SC_CORE})
+add_library(dopaudio STATIC src/sc_audio2.c ${SC_CORE}/sc_audio.c ${SC_CORE}/miniaudio_impl.c)
+target_include_directories(dopaudio PUBLIC src ${SC_CORE})
 set_source_files_properties(${SC_CORE}/miniaudio_impl.c PROPERTIES COMPILE_OPTIONS "-w")
 if(APPLE)
   target_link_libraries(dopaudio PUBLIC "-framework CoreFoundation" "-framework CoreAudio" "-framework AudioToolbox")
@@ -35,7 +35,7 @@ endif()
 
 if(NOT MSVC)
   target_link_libraries(dopdsp PUBLIC m)
-  set_source_files_properties(src/sc_doppler.c src/sc_dopsim.c src/doppler_cli.c tests/test_doppler.c
+  set_source_files_properties(src/sc_doppler.c src/sc_dopsim.c src/sc_audio2.c src/doppler_cli.c tests/test_doppler.c
     PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra")
 endif()
 
