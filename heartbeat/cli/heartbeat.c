@@ -81,17 +81,17 @@ static void sparkline(const hb_result *r, int w, char *out)
 
 static void print_status(double t, const hb_result *r)
 {
-    if (!r->valid) { printf("t=%5.1fs  coletando dados (precisa de 10 s, fique parado)...\n", t); fflush(stdout); return; }
+    if (!r->valid) { printf("t=%5.1fs  collecting data (needs 10 s, keep still)...\n", t); fflush(stdout); return; }
     char sp[512];
     sparkline(r, 30, sp);
-    static const char *q[] = { "sem leitura", "fraco", "BOM" };
+    static const char *q[] = { "no reading", "weak", "GOOD" };
     if (r->quality) printf("t=%5.1fs  ♥ %5.1f bpm  [%s]  %s", t, r->bpm, q[r->quality], sp);
     else            printf("t=%5.1fs  ♥   --- bpm  [%s]  %s", t, q[0], sp);
-    printf("  | SNR %4.1f dB  regularidade %.2f  (espectro %5.1f / autocorr %5.1f)", r->snr_db, r->acf, r->bpm_spec, r->bpm_acf);
-    printf("  respiração %s%4.1f/min", r->breathing ? "" : "?", r->breath_bpm);
-    printf("  | tom %.0f Hz %5.1f dBFS drift %5.2f ppm%s\n", r->tone_hz, r->level_db, r->drift_ppm, r->motion ? "  MOVIMENTO" : "");
-    if (!r->quality && r->breathing) printf("          dica: segure a respiração por ~15 s, ou aproxime o celular do peito\n");
-    if (r->level_db < -60) printf("          aviso: o microfone quase não recebe o tom; aumente o volume ou aproxime o alto-falante\n");
+    printf("  | SNR %4.1f dB  regularity %.2f  (spectrum %5.1f / autocorr %5.1f)", r->snr_db, r->acf, r->bpm_spec, r->bpm_acf);
+    printf("  breathing %s%4.1f/min", r->breathing ? "" : "?", r->breath_bpm);
+    printf("  | tone %.0f Hz %5.1f dBFS drift %5.2f ppm%s\n", r->tone_hz, r->level_db, r->drift_ppm, r->motion ? "  MOTION" : "");
+    if (!r->quality && r->breathing) printf("          tip: hold your breath for ~15 s, or move the computer closer to the chest\n");
+    if (r->level_db < -60) printf("          warning: the mic barely hears the tone; turn the volume up or move the speaker closer\n");
     fflush(stdout);
 }
 
@@ -100,7 +100,7 @@ static FILE *csv_open(const char *path)
     if (!path) return NULL;
     FILE *f = fopen(path, "w");
     if (f) fprintf(f, "t_s,quality,bpm,bpm_spectrum,bpm_autocorr,snr_db,regularity,breathing,breath_per_min,motion,tone_hz,level_dbfs,drift_ppm\n");
-    else fprintf(stderr, "não foi possível escrever %s\n", path);
+    else fprintf(stderr, "cannot write %s\n", path);
     return f;
 }
 static void csv_row(FILE *f, double t, const hb_result *r)
@@ -141,26 +141,26 @@ static int detect_tones(const float *ref, uint64_t n, double fs, hb_params *p)
 
 static void print_summary(const hb_result *r)
 {
-    printf("\nresultado final: ");
-    if (r->quality == HB_GOOD) printf("%.0f batimentos por minuto (leitura boa)\n", r->bpm);
-    else if (r->quality == HB_WEAK) printf("%.0f batimentos por minuto (leitura fraca, confira)\n", r->bpm);
-    else printf("sem leitura confiável\n");
-    printf("(protótipo de hackathon, não é um aparelho médico; compare sempre com um oxímetro ou contagem manual)\n");
+    printf("\nfinal result: ");
+    if (r->quality == HB_GOOD) printf("%.0f beats per minute (good reading)\n", r->bpm);
+    else if (r->quality == HB_WEAK) printf("%.0f beats per minute (weak reading, double-check)\n", r->bpm);
+    else printf("no reliable reading\n");
+    printf("(hackathon prototype, not a medical device; always compare with a pulse oximeter or a manual count)\n");
 }
 
 static int run_file(const char *path, hb_params p, int tones_given, const char *csv)
 {
     float *data; uint64_t frames; uint32_t ch, sr;
-    if (sc_wav_read(path, &data, &frames, &ch, &sr) != 0) { fprintf(stderr, "não foi possível ler %s\n", path); return 1; }
+    if (sc_wav_read(path, &data, &frames, &ch, &sr) != 0) { fprintf(stderr, "cannot read %s\n", path); return 1; }
     float *mic = malloc(frames * sizeof(float)), *ref = ch > 1 ? malloc(frames * sizeof(float)) : NULL;
     for (uint64_t i = 0; i < frames; i++) { mic[i] = data[i * ch]; if (ref) ref[i] = data[i * ch + 1]; }
     free(data);
-    if (!tones_given && ref && detect_tones(ref, frames, sr, &p) != 0) { fprintf(stderr, "nenhum tom no canal 2; use --tones\n"); return 1; }
-    printf("%s: %.1f s a %u Hz, %u canal(is); tons:", path, (double)frames / sr, sr, ch);
+    if (!tones_given && ref && detect_tones(ref, frames, sr, &p) != 0) { fprintf(stderr, "no tones found in channel 2; use --tones\n"); return 1; }
+    printf("%s: %.1f s at %u Hz, %u channel(s); tones:", path, (double)frames / sr, sr, ch);
     for (int k = 0; k < p.ntones; k++) printf(" %.0f", p.tones_hz[k]);
     printf(" Hz\n");
     hb *h = hb_create(sr, &p);
-    if (!h) { fprintf(stderr, "taxa de amostragem não suportada\n"); return 1; }
+    if (!h) { fprintf(stderr, "unsupported sample rate\n"); return 1; }
     FILE *cf = csv_open(csv);
     hb_result r;
     memset(&r, 0, sizeof r);
@@ -183,7 +183,7 @@ static int run_demo(const char *path, hb_params p, double secs, double amp, hb_s
     const double fs = sim.sample_rate;
     sc_vitals_params vp = hb_tone_params(&p);
     sc_wav w;
-    if (sc_wav_open(&w, path, (uint32_t)fs, 2) != 0) { fprintf(stderr, "não foi possível escrever %s\n", path); return 1; }
+    if (sc_wav_open(&w, path, (uint32_t)fs, 2) != 0) { fprintf(stderr, "cannot write %s\n", path); return 1; }
     float mic[4800], ref[4800], st[9600];
     double ph[SC_VT_MAX_TONES] = { 0 };
     for (int b = 0; b < (int)(secs * 10); b++) {
@@ -193,10 +193,10 @@ static int run_demo(const char *path, hb_params p, double secs, double amp, hb_s
         sc_wav_write(&w, st, 4800);
     }
     sc_wav_close(&w);
-    printf("gravado %s: %.0f s de paciente simulado (coração %.0f bpm, %.2f mm; respiração %.0f/min, %.1f mm; eco %.0f dB; drift %.0f ppm)\n",
+    printf("wrote %s: %.0f s simulated patient (heart %.0f bpm, %.2f mm; breathing %.0f/min, %.1f mm; echo %.0f dB; drift %.0f ppm)\n",
            path, secs, sim.heart_bpm, sim.heart_mm, sim.breath_hz * 60, sim.breath_mm,
            sim.chest_amp > 0 ? 20 * log10(sim.chest_amp / sim.direct_amp) : -INFINITY, sim.drift_ppm);
-    printf("analise com: heartbeat --file %s\n", path);
+    printf("analyse it with: heartbeat --file %s\n", path);
     return 0;
 }
 
@@ -206,15 +206,15 @@ static int run_live(int mic, int spk, hb_params p, double amp, double secs, cons
     if (vt_audio_init() != 0) { fprintf(stderr, "%s\n", vt_audio_last_error()); return 1; }
     if (vt_audio_start(mic, spk, 48000, &vp, amp) != 0) { fprintf(stderr, "%s\n", vt_audio_last_error()); return 1; }
     const uint32_t sr = vt_audio_sample_rate();
-    printf("microfone: %s\nalto-falante: %s\ntaxa %u Hz, tons:", mic >= 0 ? vt_audio_capture_name(mic) : "(padrão)",
-           spk >= 0 ? vt_audio_playback_name(spk) : "(padrão)", sr);
+    printf("mic: %s\nspeaker: %s\nsample rate %u Hz, tones:", mic >= 0 ? vt_audio_capture_name(mic) : "(default)",
+           spk >= 0 ? vt_audio_playback_name(spk) : "(default)", sr);
     for (int k = 0; k < p.ntones; k++) printf(" %.0f", p.tones_hz[k]);
-    printf(" Hz, volume %.2f. Ctrl-C para parar.\n", amp);
-    if (sr < 2.2 * p.tones_hz[p.ntones - 1]) printf("aviso: %u Hz é baixo demais para tons de %.0f Hz; use um microfone a 44,1/48 kHz\n", sr, p.tones_hz[p.ntones - 1]);
+    printf(" Hz, amp %.2f. Ctrl-C to stop.\n", amp);
+    if (sr < 2.2 * p.tones_hz[p.ntones - 1]) printf("warning: %u Hz is too low for %.0f Hz tones; use a mic at 44.1/48 kHz\n", sr, p.tones_hz[p.ntones - 1]);
     hb *h = hb_create(sr, &p);
-    if (!h) { fprintf(stderr, "taxa de amostragem não suportada\n"); return 1; }
+    if (!h) { fprintf(stderr, "unsupported sample rate\n"); return 1; }
     sc_wav w = { 0 };
-    if (rec && sc_wav_open(&w, rec, sr, 2) != 0) { fprintf(stderr, "não foi possível escrever %s\n", rec); rec = NULL; }
+    if (rec && sc_wav_open(&w, rec, sr, 2) != 0) { fprintf(stderr, "cannot write %s\n", rec); rec = NULL; }
     FILE *cf = csv_open(csv);
     signal(SIGINT, on_sigint);
     static float buf[65536], st[131072], ref[65536];
@@ -243,8 +243,8 @@ static int run_live(int mic, int spk, hb_params p, double amp, double secs, cons
     vt_audio_set_amp(0);
     sleep_ms(250);
     vt_audio_stop();
-    if (rec) { sc_wav_close(&w); printf("gravação salva em %s\n", rec); }
-    if (vt_audio_dropped()) printf("aviso: %llu amostras perdidas\n", (unsigned long long)vt_audio_dropped());
+    if (rec) { sc_wav_close(&w); printf("recording saved to %s\n", rec); }
+    if (vt_audio_dropped()) printf("warning: %llu samples dropped\n", (unsigned long long)vt_audio_dropped());
     print_summary(&r);
     if (cf) fclose(cf);
     hb_destroy(h);
@@ -267,7 +267,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--hold")) sim.breath_mm = 0;
         else if (ARG("--mic")) mic = atoi(nx);
         else if (ARG("--spk")) spk = atoi(nx);
-        else if (ARG("--tones")) { if (parse_tones(nx, &p)) { fprintf(stderr, "--tones inválido\n"); return 2; } tones_given = 1; }
+        else if (ARG("--tones")) { if (parse_tones(nx, &p)) { fprintf(stderr, "bad --tones\n"); return 2; } tones_given = 1; }
         else if (ARG("--amp")) amp = atof(nx);
         else if (ARG("--window")) p.window_s = atof(nx);
         else if (ARG("--seconds")) secs = atof(nx);
@@ -283,21 +283,21 @@ int main(int argc, char **argv)
         else if (ARG("--drift")) sim.drift_ppm = atof(nx);
         else if (ARG("--noise")) sim.noise_rms = atof(nx);
         else {
-            fprintf(stderr, "opção desconhecida %s\n"
-                            "uso: heartbeat [--list] [--mic N] [--spk N] [--tones f1,f2] [--amp A] [--window S]\n"
-                            "                [--seconds S] [--record f.wav] [--csv f.csv]\n"
-                            "     heartbeat --file gravacao.wav [--tones ...]\n"
-                            "     heartbeat --demo saida.wav [--seconds 40] [--bpm 72] [--breath 15] [--depth 4] [--hold]\n"
-                            "                [--heart-mm 0.2] [--echo-db -20] [--drift 0] [--noise 0.002] [--empty]\n", a);
+            fprintf(stderr, "unknown option %s\n"
+                            "usage: heartbeat [--list] [--mic N] [--spk N] [--tones f1,f2] [--amp A] [--window S]\n"
+                            "                  [--seconds S] [--record f.wav] [--csv f.csv]\n"
+                            "       heartbeat --file rec.wav [--tones ...]\n"
+                            "       heartbeat --demo out.wav [--seconds 40] [--bpm 72] [--breath 15] [--depth 4] [--hold]\n"
+                            "                  [--heart-mm 0.2] [--echo-db -20] [--drift 0] [--noise 0.002] [--empty]\n", a);
             return 2;
         }
     }
     if (list) {
         if (vt_audio_init() != 0) { fprintf(stderr, "%s\n", vt_audio_last_error()); return 1; }
-        printf("Microfones:\n");
-        for (int i = 0; i < vt_audio_capture_count(); i++) printf("  %d: %s%s\n", i, vt_audio_capture_name(i), i == vt_audio_capture_default() ? "  (padrão)" : "");
-        printf("Alto-falantes:\n");
-        for (int i = 0; i < vt_audio_playback_count(); i++) printf("  %d: %s%s\n", i, vt_audio_playback_name(i), i == vt_audio_playback_default() ? "  (padrão)" : "");
+        printf("Microphones:\n");
+        for (int i = 0; i < vt_audio_capture_count(); i++) printf("  %d: %s%s\n", i, vt_audio_capture_name(i), i == vt_audio_capture_default() ? "  (default)" : "");
+        printf("Speakers:\n");
+        for (int i = 0; i < vt_audio_playback_count(); i++) printf("  %d: %s%s\n", i, vt_audio_playback_name(i), i == vt_audio_playback_default() ? "  (default)" : "");
         vt_audio_shutdown();
         return 0;
     }
