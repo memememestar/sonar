@@ -54,6 +54,10 @@ python tools/dopmulti_plot.py sim/run.csv --scene sim/scene.txt --truth sim/trut
 
 ## Field procedure
 
+Easiest: let the phones stream to your computer over Wi-Fi with [phones/](phones/README.md) (a web
+page, nothing to install). It writes the WAVs and `scene.txt` for you, so steps 3, 6 and 7 below shrink to
+"open the page, tap Start". Or record on each phone with a recorder app:
+
 1. **Make the tone files** (once): `./build/dopmulti --tone jbl1.wav --f0 1500` and
    `./build/dopmulti --tone jbl2.wav --f0 1800`. Each is 10 minutes long.
 2. **Place everything on our side of the wall** and measure positions in metres. `x` runs along the
@@ -125,6 +129,7 @@ src/sc_multi.[ch]      clap finder, tone clock check, resampler, bistatic veloci
 src/sc_mrun.[ch]       the pipeline: sync -> one detector per (tone, phone) -> vote -> solve
 src/sc_msim.[ch]       synthetic multi-phone scene
 src/dopmulti_cli.c     dopmulti: --tone, --sim, run a scene
+phones/                web page + Python server: phone mics over Wi-Fi -> synced WAVs
 tests/test_multi.c     ctest suite
 tools/dopmulti_plot.py plot of pair speeds and the solved track
 ```

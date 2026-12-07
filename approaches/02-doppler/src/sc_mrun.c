@@ -10,21 +10,34 @@ int sc_mrun(const sc_mrun_in *in, sc_mrun_sync *sy, sc_mrun_cb cb, void *user, c
     if (S < 1 || M < 1 || S > SC_MRUN_MAX || M > SC_MRUN_MAX) { snprintf(err, errlen, "need 1-8 speakers and 1-8 phones"); return -1; }
     for (int m = 0; m < M; m++) sy->ppm_clap[m] = sy->ppm_tone[m] = NAN;
 
-    /* 1. claps: first and last onset in every recording */
-    double c1[SC_MRUN_MAX], c2[SC_MRUN_MAX];
-    int two = 1;
+    /* 1. claps. The first clap in every recording is the sync clap. For the drift, use the latest
+       clap of phone 1 that every other phone also heard at the same time after its first clap
+       (within 20 ms + 300 ppm), so a knock or a bump heard by only some phones is ignored. */
+    double c1[SC_MRUN_MAX], c2[SC_MRUN_MAX], cl[SC_MRUN_MAX][16];
+    int two = 0;
     for (int m = 0; m < M; m++) {
-        double pos[16];
-        int k = sc_clap_find(in->x[m], in->n[m], in->fs[m], pos, 16, 1.0);
+        int k = sc_clap_find(in->x[m], in->n[m], in->fs[m], cl[m], 16, 1.0);
         sy->nclaps[m] = k;
         if (k < 1) { snprintf(err, errlen, "no clap found in phone %d", m + 1); return -2; }
-        c1[m] = pos[0]; c2[m] = pos[k - 1];
-        sy->clap_s[m][0] = c1[m] / in->fs[m]; sy->clap_s[m][1] = c2[m] / in->fs[m];
-        if (k < 2 || sy->clap_s[m][1] - sy->clap_s[m][0] < 5) two = 0;
+        c1[m] = c2[m] = cl[m][0];
     }
+    for (int j = sy->nclaps[0] - 1; j > 0 && !two; j--) {
+        double dref = (cl[0][j] - cl[0][0]) / in->fs[0];
+        if (dref < 5) break;
+        int all = 1;
+        for (int m = 1; m < M && all; m++) {
+            int hit = -1;
+            for (int i = 1; i < sy->nclaps[m]; i++)
+                if (fabs((cl[m][i] - cl[m][0]) / in->fs[m] - dref) < 0.02 + 300e-6 * dref) hit = i;
+            if (hit < 0) all = 0; else c2[m] = cl[m][hit];
+        }
+        if (all) { two = 1; c2[0] = cl[0][j]; }
+    }
+    for (int m = 0; m < M; m++) { sy->clap_s[m][0] = c1[m] / in->fs[m]; sy->clap_s[m][1] = c2[m] / in->fs[m]; }
 
     /* 2. clock of each phone vs phone 1. b = phone-m samples per phone-1 sample */
-    double b[SC_MRUN_MAX], a[SC_MRUN_MAX];
+    double b[SC_MRUN_MAX], a[SC_MRUN_MAX], bt[SC_MRUN_MAX];
+    int tones_ok = 1, disagree = 0;
     for (int m = 0; m < M; m++) {
         double nominal = in->fs[m] / in->fs[0];
         double ft = 0; int nt = 0;
@@ -33,18 +46,24 @@ int sc_mrun(const sc_mrun_in *in, sc_mrun_sync *sy, sc_mrun_cb cb, void *user, c
             double om = sc_tone_offset_hz(in->x[m], in->n[m], in->fs[m], in->f0[s]);
             if (o0 != 0 && om != 0) { ft += (in->f0[s] + o0) / (in->f0[s] + om); nt++; }
         }
-        if (nt) sy->ppm_tone[m] = (ft / nt - 1) * 1e6;
+        bt[m] = nt ? nominal * ft / nt : nominal;
+        if (nt) sy->ppm_tone[m] = (ft / nt - 1) * 1e6; else tones_ok = 0;
         if (two) {
             b[m] = (c2[m] - c1[m]) / (c2[0] - c1[0]);
             sy->ppm_clap[m] = (b[m] / nominal - 1) * 1e6;
-        } else if (nt) b[m] = nominal * ft / nt;
-        else b[m] = nominal;
+            /* the tone is far more precise than two claps; a big disagreement means a clap was
+               mismatched or the phone dropped audio between the claps */
+            if (nt && fabs(sy->ppm_clap[m] - sy->ppm_tone[m]) > 50) disagree = 1;
+        } else b[m] = bt[m];
+    }
+    if (two && disagree && tones_ok) { two = 0; for (int m = 0; m < M; m++) b[m] = bt[m]; }
+    for (int m = 0; m < M; m++) {
         a[m] = c1[m] - b[m] * c1[0];                  /* phone-m sample = a + b * phone-1 sample */
         sy->offset_s[m] = -a[m] / b[m] / in->fs[0];   /* phone m started this long after phone 1 */
     }
     int any_tone = 0;
     for (int m = 1; m < M; m++) any_tone |= !isnan(sy->ppm_tone[m]);
-    sy->drift_from = two ? 2 : (any_tone ? 1 : 0);
+    sy->drift_from = two ? 2 : (disagree && tones_ok) ? 3 : (any_tone ? 1 : 0);
 
     /* 3. common span on the phone-1 timeline: after the first clap, until the data ends */
     double fs = in->fs[0];

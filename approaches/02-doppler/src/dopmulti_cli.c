@@ -237,7 +237,8 @@ static int run_scene(const char *path, int argc, char **argv)
                sy.clap_s[m][0], sy.offset_s[m], pc, pt);
     }
     printf("  drift corrected from: %s. Analysing %.1f-%.1f s of %s's recording.\n\n",
-           sy.drift_from == 2 ? "first and last clap" : sy.drift_from == 1 ? "tone frequencies (only one clap)" : "nothing (one clap, no tone)",
+           sy.drift_from == 2 ? "first and last clap" :
+           sy.drift_from == 3 ? "tone frequencies (the claps disagreed with them: a stray knock, or a phone dropped audio)" : sy.drift_from == 1 ? "tone frequencies (only one clap)" : "nothing (one clap, no tone)",
            sy.t_start, sy.t_end, sc.mic_name[0]);
     if (!c.quiet) {
         printf("   time ");

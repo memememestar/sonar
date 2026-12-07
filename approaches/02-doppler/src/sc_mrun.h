@@ -28,7 +28,7 @@ typedef struct {
     double offset_s[SC_MRUN_MAX];     /* phone started this long after phone 1 (from claps) */
     double ppm_clap[SC_MRUN_MAX];     /* clock vs phone 1 from the two claps (NAN if only one clap) */
     double ppm_tone[SC_MRUN_MAX];     /* clock vs phone 1 from the tone frequencies (NAN if no tone) */
-    int    drift_from;                /* 2 = two claps, 1 = tones, 0 = none (assumed nominal rate) */
+    int    drift_from;                /* 2 = two claps, 1 = tones, 3 = tones (claps disagreed), 0 = none */
     double t_start, t_end;            /* analysed span, phone-1 seconds */
 } sc_mrun_sync;
 
