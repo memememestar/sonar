@@ -89,90 +89,24 @@ ApplicationWindow {
             }
         }
 
-        // ---- main ----
+        // ---- main: graphs on the left, motion readout on top, waterfall below ----
         RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: 8
 
-            Panel {
-                Layout.preferredWidth: 300
+            ColumnLayout {
+                Layout.preferredWidth: 420
+                Layout.fillWidth: false
                 Layout.fillHeight: true
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.margins: 14
-                    spacing: 6
-                    Caption { text: "Motion" }
-                    Label {
-                        text: !doppler.running && !doppler.valid ? "—" : !doppler.valid ? "…" : doppler.motion ? "MOVING" : "STILL"
-                        color: doppler.motion ? win.accent : win.dim
-                        font.pixelSize: 22; font.bold: true
-                    }
-                    Label {
-                        text: doppler.motion ? (doppler.speed > 0 ? "▲ toward" : "▼ away") : " "
-                        color: doppler.speed > 0 ? win.accent : win.pink
-                        font.pixelSize: 18
-                    }
-                    RowLayout {
-                        spacing: 6
-                        Label {
-                            text: doppler.motion ? Math.abs(doppler.speed).toFixed(2) : "--"
-                            font.pixelSize: 56; font.bold: true
-                            color: doppler.motion ? "#ffffff" : "#4a5868"
-                        }
-                        Label { text: "m/s"; color: win.dim; font.pixelSize: 16; Layout.alignment: Qt.AlignBottom; bottomPadding: 12 }
-                    }
-                    Caption { text: "Strength (SNR " + (doppler.valid ? doppler.snr.toFixed(1) : "--") + " dB, need " + doppler.detectDb + ")" }
-                    Rectangle {
-                        Layout.fillWidth: true; height: 8; radius: 4; color: "#0d131b"; border.color: win.line
-                        Rectangle {
-                            height: parent.height; radius: 4
-                            width: parent.width * Math.max(0, Math.min(1, (doppler.valid ? doppler.snr : 0) / 50))
-                            color: doppler.motion ? win.accent : win.warn
-                        }
-                        Rectangle { x: parent.width * doppler.detectDb / 50; width: 2; height: parent.height + 6; y: -3; color: "#d9e3ee" }
-                    }
-                    Item { height: 6 }
-                    Caption { text: "Details" }
-                    Label {
-                        text: doppler.details
-                        color: win.dim; font.pixelSize: 11; font.family: "Menlo"
-                        wrapMode: Text.Wrap; Layout.fillWidth: true
-                    }
-                    Item { Layout.fillHeight: true }
-                    Panel {
-                        visible: doppler.simulate
-                        Layout.fillWidth: true
-                        implicitHeight: simCol.implicitHeight + 16
-                        color: "#0d131b"
-                        ColumnLayout {
-                            id: simCol
-                            anchors.fill: parent; anchors.margins: 8
-                            Caption { text: "Simulator: the pretend person" }
-                            ComboBox {
-                                Layout.fillWidth: true
-                                model: ["Walk back and forth (auto)", "Stand still", "Walk toward the mic", "Walk away", "Nobody there"]
-                                currentIndex: doppler.simMode
-                                onActivated: doppler.simMode = currentIndex
-                            }
-                            RowLayout {
-                                Label { text: "Speed"; color: win.dim }
-                                Slider { from: 0.1; to: 2; value: doppler.simSpeed; Layout.fillWidth: true; onMoved: doppler.simSpeed = value }
-                                Label { text: doppler.simSpeed.toFixed(1) + " m/s"; color: win.dim }
-                            }
-                            RowLayout {
-                                Label { text: "Echo"; color: win.dim }
-                                Slider { from: -90; to: -20; value: doppler.simEchoDb; Layout.fillWidth: true; onMoved: doppler.simEchoDb = value
-                                    ToolTip.visible: hovered; ToolTip.text: "How weak the person's echo is compared with the wall echo. Through a wall: −50 dB or weaker." }
-                                Label { text: doppler.simEchoDb.toFixed(0) + " dB"; color: win.dim }
-                            }
-                            Label {
-                                text: "really: " + (doppler.simTrueSpeed === 0 ? "standing still" : (doppler.simTrueSpeed > 0 ? "walking toward" : "walking away"))
-                                      + " · " + doppler.simRange.toFixed(1) + " m away"
-                                color: win.dim; font.pixelSize: 11
-                            }
-                        }
-                    }
+                spacing: 8
+                Panel {
+                    Layout.fillWidth: true; Layout.fillHeight: true
+                    SpeedTraceView { anchors.fill: parent; anchors.margins: 1; source: doppler }
+                }
+                Panel {
+                    Layout.fillWidth: true; Layout.fillHeight: true
+                    DopSpectrumView { anchors.fill: parent; anchors.margins: 1; source: doppler }
                 }
             }
 
@@ -180,21 +114,105 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 spacing: 8
+
                 Panel {
-                    Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredHeight: 3
-                    WaterfallView { anchors.fill: parent; anchors.margins: 1; source: doppler }
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.max(motionRow.implicitHeight + 28, 200)
+                    RowLayout {
+                        id: motionRow
+                        anchors.fill: parent
+                        anchors.margins: 14
+                        spacing: 24
+
+                        ColumnLayout {
+                            Layout.preferredWidth: 230
+                            Layout.alignment: Qt.AlignTop
+                            spacing: 4
+                            Caption { text: "Motion" }
+                            Label {
+                                text: !doppler.running && !doppler.valid ? "—" : !doppler.valid ? "…" : doppler.motion ? "MOVING" : "STILL"
+                                color: doppler.motion ? win.accent : win.dim
+                                font.pixelSize: 22; font.bold: true
+                            }
+                            Label {
+                                text: doppler.motion ? (doppler.speed > 0 ? "▲ toward" : "▼ away") : " "
+                                color: doppler.speed > 0 ? win.accent : win.pink
+                                font.pixelSize: 18
+                            }
+                            RowLayout {
+                                spacing: 6
+                                Label {
+                                    text: doppler.motion ? Math.abs(doppler.speed).toFixed(2) : "--"
+                                    font.pixelSize: 56; font.bold: true
+                                    color: doppler.motion ? "#ffffff" : "#4a5868"
+                                }
+                                Label { text: "m/s"; color: win.dim; font.pixelSize: 16; Layout.alignment: Qt.AlignBottom; bottomPadding: 12 }
+                            }
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignTop
+                            spacing: 6
+                            Caption { text: "Strength (SNR " + (doppler.valid ? doppler.snr.toFixed(1) : "--") + " dB, need " + doppler.detectDb + ")" }
+                            Rectangle {
+                                Layout.fillWidth: true; height: 8; radius: 4; color: "#0d131b"; border.color: win.line
+                                Rectangle {
+                                    height: parent.height; radius: 4
+                                    width: parent.width * Math.max(0, Math.min(1, (doppler.valid ? doppler.snr : 0) / 50))
+                                    color: doppler.motion ? win.accent : win.warn
+                                }
+                                Rectangle { x: parent.width * doppler.detectDb / 50; width: 2; height: parent.height + 6; y: -3; color: "#d9e3ee" }
+                            }
+                            Item { height: 6 }
+                            Caption { text: "Details" }
+                            Label {
+                                text: doppler.details
+                                color: win.dim; font.pixelSize: 11; font.family: "Menlo"
+                                wrapMode: Text.Wrap; Layout.fillWidth: true
+                            }
+                        }
+
+                        Panel {
+                            visible: doppler.simulate
+                            Layout.preferredWidth: 300
+                            Layout.alignment: Qt.AlignTop
+                            implicitHeight: simCol.implicitHeight + 16
+                            color: "#0d131b"
+                            ColumnLayout {
+                                id: simCol
+                                anchors.fill: parent; anchors.margins: 8
+                                Caption { text: "Simulator: the pretend person" }
+                                ComboBox {
+                                    Layout.fillWidth: true
+                                    model: ["Walk back and forth (auto)", "Stand still", "Walk toward the mic", "Walk away", "Nobody there"]
+                                    currentIndex: doppler.simMode
+                                    onActivated: doppler.simMode = currentIndex
+                                }
+                                RowLayout {
+                                    Label { text: "Speed"; color: win.dim }
+                                    Slider { from: 0.1; to: 2; value: doppler.simSpeed; Layout.fillWidth: true; onMoved: doppler.simSpeed = value }
+                                    Label { text: doppler.simSpeed.toFixed(1) + " m/s"; color: win.dim }
+                                }
+                                RowLayout {
+                                    Label { text: "Echo"; color: win.dim }
+                                    Slider { from: -90; to: -20; value: doppler.simEchoDb; Layout.fillWidth: true; onMoved: doppler.simEchoDb = value
+                                        ToolTip.visible: hovered; ToolTip.text: "How weak the person's echo is compared with the wall echo. Through a wall: −50 dB or weaker." }
+                                    Label { text: doppler.simEchoDb.toFixed(0) + " dB"; color: win.dim }
+                                }
+                                Label {
+                                    text: "really: " + (doppler.simTrueSpeed === 0 ? "standing still" : (doppler.simTrueSpeed > 0 ? "walking toward" : "walking away"))
+                                          + " · " + doppler.simRange.toFixed(1) + " m away"
+                                    color: win.dim; font.pixelSize: 11
+                                }
+                            }
+                        }
+                    }
                 }
-                RowLayout {
-                    Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredHeight: 2
-                    spacing: 8
-                    Panel {
-                        Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 3
-                        SpeedTraceView { anchors.fill: parent; anchors.margins: 1; source: doppler }
-                    }
-                    Panel {
-                        Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 2
-                        DopSpectrumView { anchors.fill: parent; anchors.margins: 1; source: doppler }
-                    }
+
+                Panel {
+                    Layout.fillWidth: true; Layout.fillHeight: true
+                    WaterfallView { anchors.fill: parent; anchors.margins: 1; source: doppler }
                 }
             }
         }
