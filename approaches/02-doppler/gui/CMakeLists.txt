@@ -40,6 +40,20 @@ set_target_properties(DopplerScope PROPERTIES
   MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
   MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}")
 
+# DopplerScope Simple: the judges' view (big direction + speed, plain status, same settings, no graphs).
+# Same bridge and detector; only the QML differs.
+qt_add_executable(DopplerScopeSimple WIN32 MACOSX_BUNDLE main.cpp doppler_bridge.cpp doppler_bridge.h doppler_views.cpp doppler_views.h scope_style.h)
+qt_add_resources(DopplerScopeSimple "qml_simple" PREFIX "/" FILES qml/Simple.qml)
+target_compile_definitions(DopplerScopeSimple PRIVATE DOPPLER_QML="qrc:/qml/Simple.qml")
+target_link_libraries(DopplerScopeSimple PRIVATE dopcore Qt6::Quick Qt6::QuickControls2)
+set_target_properties(DopplerScopeSimple PROPERTIES
+  OUTPUT_NAME "DopplerScope Simple"
+  MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/Info.plist.in"
+  MACOSX_BUNDLE_GUI_IDENTIFIER "local.hackathon.dopplerscope.simple"
+  MACOSX_BUNDLE_BUNDLE_NAME "DopplerScope Simple"
+  MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+  MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}")
+
 # Windows: copy the Qt DLLs and QML modules next to the .exe so it can be double-clicked
 if(WIN32)
   get_target_property(_qmake Qt6::qmake IMPORTED_LOCATION)

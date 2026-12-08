@@ -7,6 +7,11 @@
 #include "doppler_bridge.h"
 #include "doppler_views.h"
 
+// The same program builds two apps: DopplerScope (full, qml/Main.qml) and DopplerScope Simple (qml/Simple.qml).
+#ifndef DOPPLER_QML
+#define DOPPLER_QML "qrc:/qml/Main.qml"
+#endif
+
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
@@ -23,7 +28,7 @@ int main(int argc, char *argv[])
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("doppler"), &doppler);
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
-    engine.load(QUrl(QStringLiteral("qrc:/qml/Main.qml")));
+    engine.load(QUrl(QStringLiteral(DOPPLER_QML)));
     if (engine.rootObjects().isEmpty()) return 1;
 
     // Headless check: SCOPE_SELFTEST=/path/shot.png runs 20 s of the simulated walk and saves a screenshot.

@@ -35,6 +35,16 @@ open build/DopplerScope.app
 
 How to test it, step by step: [LIVE_DEMO_SETUP.md](LIVE_DEMO_SETUP.md). Windows build guide: [WINDOWS.md](../../WINDOWS.md).
 
+### DopplerScope Simple (judges' view)
+
+The same build also makes **DopplerScope Simple** (`qml/Simple.qml`): same detector and the same settings (in a Settings panel), but no graphs. It shows one big **TOWARD / AWAY / STILL** arrow, the **speed** in m/s with a gauge, and a plain status line (READY, CALIBRATING, LISTENING, MOTION DETECTED, NO SIGNAL, TOO LOUD). The full DopplerScope is unchanged.
+
+```bash
+open "build/DopplerScope Simple.app"
+```
+
+![DopplerScope Simple, simulated walk toward the mic](docs/dopplerscope_simple.png)
+
 ## Build (Mac)
 
 ```bash
