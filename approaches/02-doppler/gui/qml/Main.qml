@@ -52,15 +52,14 @@ ApplicationWindow {
             Layout.fillWidth: true
             spacing: 8
             Hint { text: "Mic"; tip: "Microphone that listens for the echo." }
-            ComboBox { id: inBox; Layout.preferredWidth: 250; model: doppler.inputDevices; currentIndex: doppler.defaultInput; enabled: !doppler.running }
+            ComboBox { id: inBox; Layout.preferredWidth: 250; model: doppler.inputDevices; currentIndex: doppler.defaultInput; onActivated: doppler.setDevices(inBox.currentIndex, outBox.currentIndex) }
             Hint { text: "Speaker"; tip: "Plays the steady tone. Point it at the area you want to watch." }
-            ComboBox { id: outBox; Layout.preferredWidth: 250; model: doppler.outputDevices; currentIndex: doppler.defaultOutput; enabled: !doppler.running }
+            ComboBox { id: outBox; Layout.preferredWidth: 250; model: doppler.outputDevices; currentIndex: doppler.defaultOutput; onActivated: doppler.setDevices(inBox.currentIndex, outBox.currentIndex) }
             Button { text: "Refresh"; enabled: !doppler.running; onClicked: doppler.refreshDevices() }
             Item { Layout.fillWidth: true }
             CheckBox {
                 text: "Simulate"
                 checked: doppler.simulate
-                enabled: !doppler.running
                 onToggled: doppler.simulate = checked
                 ToolTip.visible: hovered; ToolTip.delay: 400
                 ToolTip.text: "No audio: a pretend person walks back and forth in front of a wall, through the same detector."
@@ -72,15 +71,15 @@ ApplicationWindow {
             Layout.fillWidth: true
             spacing: 8
             Hint { text: "Tone (Hz)"; tip: "The steady tone. 1000–2000 Hz goes through walls; higher = finer speed but less wall penetration." }
-            SpinBox { from: 300; to: 20000; stepSize: 100; value: doppler.tone; editable: true; enabled: !doppler.running; onValueModified: doppler.tone = value }
-            Button { text: "Through wall"; flat: true; enabled: !doppler.running; onClicked: doppler.tone = 1500 }
-            Button { text: "Same room"; flat: true; enabled: !doppler.running; onClicked: doppler.tone = 18000
+            SpinBox { from: 300; to: 20000; stepSize: 100; value: doppler.tone; editable: true; onValueModified: doppler.tone = value }
+            Button { text: "Through wall"; flat: true; onClicked: doppler.tone = 1500 }
+            Button { text: "Same room"; flat: true; onClicked: doppler.tone = 18000
                 ToolTip.visible: hovered; ToolTip.text: "18 kHz: inaudible to most adults, very sensitive, but does not pass walls" }
             Hint { text: "Volume"; tip: "Speaker level. Raise it if the tone level is below about −50 dBFS; lower it if it says clipping." }
             Slider { from: 0.02; to: 1; value: doppler.amp; Layout.preferredWidth: 120; onMoved: doppler.amp = value }
             Label { text: doppler.amp.toFixed(2); color: win.dim; Layout.preferredWidth: 32 }
             Hint { text: "Sensitivity"; tip: "How far above the noise (dB) a moving echo must be to count as motion. Lower = more sensitive, more false alarms." }
-            SpinBox { from: 6; to: 40; value: doppler.detectDb; enabled: !doppler.running; onValueModified: doppler.detectDb = value }
+            SpinBox { from: 6; to: 40; value: doppler.detectDb; onValueModified: doppler.detectDb = value }
             Item { Layout.fillWidth: true }
             Button {
                 text: doppler.running ? "Stop" : "Start"
@@ -199,6 +198,17 @@ ApplicationWindow {
             }
         }
 
-        Label { Layout.fillWidth: true; text: doppler.status; color: win.dim; elide: Text.ElideRight }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+            Label { Layout.fillWidth: true; text: doppler.status; color: win.dim; elide: Text.ElideRight }
+            // only in the switchable app (DopplerScope Switch); hidden and takes no space otherwise
+            Button {
+                visible: typeof switcher !== "undefined"
+                text: "Simple view ⇄"
+                onClicked: switcher.toggle()
+                ToolTip.visible: hovered; ToolTip.delay: 400; ToolTip.text: "Switch to the simple judges' view. The run keeps going."
+            }
+        }
     }
 }

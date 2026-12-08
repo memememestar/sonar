@@ -125,6 +125,13 @@ ApplicationWindow {
                     color: win.dim; font.pixelSize: 12; elide: Text.ElideRight
                 }
             }
+            // only in the switchable app (DopplerScope Switch): jump to the full view with graphs
+            Button {
+                visible: typeof switcher !== "undefined"
+                text: "Full view ⇄"
+                onClicked: switcher.toggle()
+                ToolTip.visible: hovered; ToolTip.delay: 400; ToolTip.text: "Switch to the full DopplerScope with graphs. The run keeps going."
+            }
             Button { text: "⚙  Settings"; onClicked: settings.open() }
             Button {
                 text: doppler.running ? "■  Stop" : "▶  Start"
@@ -300,23 +307,22 @@ ApplicationWindow {
                 Label { text: "Settings"; font.pixelSize: 20; font.bold: true }
                 Label {
                     visible: doppler.running
-                    text: "Stop to change devices, tone and sensitivity. Volume works while running."
+                    text: "Changes apply right away. Changing the mic, speaker, tone or sensitivity restarts the detector, so it re-calibrates for a second."
                     color: win.warn; font.pixelSize: 12; wrapMode: Text.Wrap; Layout.fillWidth: true
                 }
 
                 Caption { text: "Devices" }
                 Hint { text: "Mic"; tip: "Microphone that listens for the echo." }
-                ComboBox { id: inBox; Layout.fillWidth: true; model: doppler.inputDevices; currentIndex: doppler.defaultInput; enabled: !doppler.running }
+                ComboBox { id: inBox; Layout.fillWidth: true; model: doppler.inputDevices; currentIndex: doppler.defaultInput; onActivated: doppler.setDevices(inBox.currentIndex, outBox.currentIndex) }
                 Hint { text: "Speaker"; tip: "Plays the steady tone. Point it at the area you want to watch." }
-                ComboBox { id: outBox; Layout.fillWidth: true; model: doppler.outputDevices; currentIndex: doppler.defaultOutput; enabled: !doppler.running }
+                ComboBox { id: outBox; Layout.fillWidth: true; model: doppler.outputDevices; currentIndex: doppler.defaultOutput; onActivated: doppler.setDevices(inBox.currentIndex, outBox.currentIndex) }
                 RowLayout {
                     Button { text: "Refresh devices"; enabled: !doppler.running; onClicked: doppler.refreshDevices() }
                     Item { Layout.fillWidth: true }
                     CheckBox {
                         text: "Simulate"
                         checked: doppler.simulate
-                        enabled: !doppler.running
-                        onToggled: doppler.simulate = checked
+                                onToggled: doppler.simulate = checked
                         ToolTip.visible: hovered; ToolTip.delay: 400
                         ToolTip.text: "No audio: a pretend person walks back and forth in front of a wall, through the same detector."
                     }
@@ -326,11 +332,11 @@ ApplicationWindow {
                 RowLayout {
                     Hint { text: "Tone (Hz)"; tip: "The steady tone. 1000–2000 Hz goes through walls; higher = finer speed but less wall penetration." }
                     Item { Layout.fillWidth: true }
-                    SpinBox { from: 300; to: 20000; stepSize: 100; value: doppler.tone; editable: true; enabled: !doppler.running; onValueModified: doppler.tone = value }
+                    SpinBox { from: 300; to: 20000; stepSize: 100; value: doppler.tone; editable: true; onValueModified: doppler.tone = value }
                 }
                 RowLayout {
-                    Button { text: "Through wall (1500 Hz)"; flat: true; enabled: !doppler.running; onClicked: doppler.tone = 1500 }
-                    Button { text: "Same room (18 kHz)"; flat: true; enabled: !doppler.running; onClicked: doppler.tone = 18000
+                    Button { text: "Through wall (1500 Hz)"; flat: true; onClicked: doppler.tone = 1500 }
+                    Button { text: "Same room (18 kHz)"; flat: true; onClicked: doppler.tone = 18000
                         ToolTip.visible: hovered; ToolTip.text: "18 kHz: inaudible to most adults, very sensitive, but does not pass walls" }
                 }
                 RowLayout {
@@ -341,7 +347,7 @@ ApplicationWindow {
                 RowLayout {
                     Hint { text: "Sensitivity (dB)"; tip: "How far above the noise (dB) a moving echo must be to count as motion. Lower = more sensitive, more false alarms." }
                     Item { Layout.fillWidth: true }
-                    SpinBox { from: 6; to: 40; value: doppler.detectDb; enabled: !doppler.running; onValueModified: doppler.detectDb = value }
+                    SpinBox { from: 6; to: 40; value: doppler.detectDb; onValueModified: doppler.detectDb = value }
                 }
 
                 // simulator, only when Simulate is on

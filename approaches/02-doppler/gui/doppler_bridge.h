@@ -23,11 +23,11 @@ class Doppler : public QObject {
     Q_PROPERTY(bool running READ running NOTIFY runningChanged)
     Q_PROPERTY(QString status READ status NOTIFY statusChanged)
     // settings
-    Q_PROPERTY(double tone MEMBER m_f0 NOTIFY settingsChanged)
+    Q_PROPERTY(double tone READ tone WRITE setTone NOTIFY settingsChanged)
     Q_PROPERTY(double amp READ amp WRITE setAmp NOTIFY settingsChanged)
     Q_PROPERTY(double vmax MEMBER m_vmax NOTIFY settingsChanged)
-    Q_PROPERTY(double detectDb MEMBER m_detectDb NOTIFY settingsChanged)
-    Q_PROPERTY(bool simulate MEMBER m_simulate NOTIFY settingsChanged)
+    Q_PROPERTY(double detectDb READ detectDb WRITE setDetectDb NOTIFY settingsChanged)
+    Q_PROPERTY(bool simulate READ simulate WRITE setSimulate NOTIFY settingsChanged)
     // simulator (live adjustable)
     Q_PROPERTY(int simMode MEMBER m_simMode NOTIFY settingsChanged)        // 0 auto walk, 1 still, 2 toward, 3 away, 4 nobody
     Q_PROPERTY(double simSpeed MEMBER m_simSpeed NOTIFY settingsChanged)
@@ -57,6 +57,15 @@ public:
     QString status() const { return m_status; }
     double amp() const { return m_amp; }
     void setAmp(double a);
+    // Settings can change while running: tone, sensitivity, simulate and devices restart the
+    // detector (and audio, if needed) a moment later, so the run carries on with the new values.
+    double tone() const { return m_f0; }
+    void setTone(double f);
+    double detectDb() const { return m_detectDb; }
+    void setDetectDb(double d);
+    bool simulate() const { return m_simulate; }
+    void setSimulate(bool s);
+    Q_INVOKABLE void setDevices(int input, int output);
     double simRange() const { return m_simR; }
     double simTrueSpeed() const { return m_simV; }
     bool valid() const { return m_valid; }
@@ -95,6 +104,7 @@ private:
     void feed(const float *x, uint32_t n);
     void analyze();
     void setStatus(const QString &s);
+    void restartSoon();
 
     QStringList m_inputs, m_outputs;
     int m_defIn = 0, m_defOut = 0;
@@ -109,7 +119,8 @@ private:
     sc_dop_frame m_fr{};
     double m_sr = 48000, m_fed = 0, m_lastAn = 0;
     uint64_t m_rd = 0;
-    QTimer m_timer;
+    QTimer m_timer, m_restart;
+    int m_in = -1, m_out = -1;
     QElapsedTimer m_clock;
     std::vector<float> m_buf;
     int m_motionCount = 0;

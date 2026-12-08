@@ -45,6 +45,10 @@ open "build/DopplerScope Simple.app"
 
 ![DopplerScope Simple, simulated walk toward the mic](docs/dopplerscope_simple.png)
 
+**DopplerScope Switch** holds both views in one app: a **Simple view ⇄** button (bottom right of the full view) and a **Full view ⇄** button (top bar of the simple view) swap them. The run keeps going and both views share the same settings.
+
+**Settings can change while running** in all three apps. Volume applies at once; mic, speaker, tone, sensitivity and Simulate restart the detector about 0.3 s later (it re-calibrates for about a second).
+
 ## Build (Mac)
 
 ```bash

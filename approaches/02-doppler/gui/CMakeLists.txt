@@ -54,6 +54,19 @@ set_target_properties(DopplerScopeSimple PROPERTIES
   MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
   MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}")
 
+# DopplerScope Switch: both views in one app, a button switches between full and simple (same run, same settings).
+qt_add_executable(DopplerScopeSwitch WIN32 MACOSX_BUNDLE main.cpp view_switcher.h doppler_bridge.cpp doppler_bridge.h doppler_views.cpp doppler_views.h scope_style.h)
+qt_add_resources(DopplerScopeSwitch "qml_switch" PREFIX "/" FILES qml/Main.qml qml/Simple.qml)
+target_compile_definitions(DopplerScopeSwitch PRIVATE DOPPLER_SWITCH)
+target_link_libraries(DopplerScopeSwitch PRIVATE dopcore Qt6::Quick Qt6::QuickControls2)
+set_target_properties(DopplerScopeSwitch PROPERTIES
+  OUTPUT_NAME "DopplerScope Switch"
+  MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/Info.plist.in"
+  MACOSX_BUNDLE_GUI_IDENTIFIER "local.hackathon.dopplerscope.switch"
+  MACOSX_BUNDLE_BUNDLE_NAME "DopplerScope Switch"
+  MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+  MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}")
+
 # Windows: copy the Qt DLLs and QML modules next to the .exe so it can be double-clicked
 if(WIN32)
   get_target_property(_qmake Qt6::qmake IMPORTED_LOCATION)
