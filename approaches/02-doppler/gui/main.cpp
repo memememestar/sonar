@@ -68,7 +68,9 @@ int main(int argc, char *argv[])
                 full->setGeometry(a.x(), a.y() + 30, wf, a.height() - 60);
                 simple->setGeometry(a.x() + wf + 8, a.y() + 30, a.width() - wf - 8, a.height() - 60);
             } else {
-                simple->setPosition(a.x() + std::max(0, a.width() - simple->width()), a.y() + 60);
+                // place both explicitly (left untouched, macOS sometimes put the full window off-screen)
+                full->setGeometry(a.x() + 10, a.y() + 30, std::min(full->width(), a.width() - 20), std::min(full->height(), a.height() - 40));
+                simple->setPosition(a.x() + std::max(0, a.width() - simple->width() - 10), a.y() + 60);
             }
         }
     }
