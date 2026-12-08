@@ -81,7 +81,7 @@ int main(int argc, char *argv[])
     const QString shot = qEnvironmentVariable("SCOPE_SELFTEST");
     if (!shot.isEmpty()) {
         doppler.setProperty("simulate", true);
-        doppler.start(-1, -1);
+        doppler.start(doppler.inputIndex(), doppler.outputIndex());
         doppler.fastForward(qEnvironmentVariableIntValue("SCOPE_SECONDS") > 0 ? qEnvironmentVariableIntValue("SCOPE_SECONDS") : 20);
         QTimer::singleShot(1500, &app, [&] {
             auto *w = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
