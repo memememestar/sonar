@@ -138,7 +138,7 @@ ApplicationWindow {
                 highlighted: !doppler.running
                 font.pixelSize: 16; font.bold: true
                 implicitWidth: 120; implicitHeight: 42
-                onClicked: doppler.running ? doppler.stop() : doppler.start(inBox.currentIndex, outBox.currentIndex)
+                onClicked: doppler.running ? doppler.stop() : doppler.start(doppler.inputIndex, doppler.outputIndex)
             }
         }
     }
@@ -313,9 +313,9 @@ ApplicationWindow {
 
                 Caption { text: "Devices" }
                 Hint { text: "Mic"; tip: "Microphone that listens for the echo." }
-                ComboBox { id: inBox; Layout.fillWidth: true; model: doppler.inputDevices; currentIndex: doppler.defaultInput; onActivated: doppler.setDevices(inBox.currentIndex, outBox.currentIndex) }
+                ComboBox { id: inBox; Layout.fillWidth: true; model: doppler.inputDevices; currentIndex: doppler.inputIndex; onActivated: doppler.setDevices(inBox.currentIndex, outBox.currentIndex) }
                 Hint { text: "Speaker"; tip: "Plays the steady tone. Point it at the area you want to watch." }
-                ComboBox { id: outBox; Layout.fillWidth: true; model: doppler.outputDevices; currentIndex: doppler.defaultOutput; onActivated: doppler.setDevices(inBox.currentIndex, outBox.currentIndex) }
+                ComboBox { id: outBox; Layout.fillWidth: true; model: doppler.outputDevices; currentIndex: doppler.outputIndex; onActivated: doppler.setDevices(inBox.currentIndex, outBox.currentIndex) }
                 RowLayout {
                     Button { text: "Refresh devices"; enabled: !doppler.running; onClicked: doppler.refreshDevices() }
                     Item { Layout.fillWidth: true }

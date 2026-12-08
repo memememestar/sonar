@@ -20,6 +20,9 @@ class Doppler : public QObject {
     Q_PROPERTY(QStringList outputDevices READ outputDevices NOTIFY devicesChanged)
     Q_PROPERTY(int defaultInput READ defaultInput NOTIFY devicesChanged)
     Q_PROPERTY(int defaultOutput READ defaultOutput NOTIFY devicesChanged)
+    // the chosen mic / speaker, shared by every window of the app
+    Q_PROPERTY(int inputIndex READ inputIndex NOTIFY devicesChanged)
+    Q_PROPERTY(int outputIndex READ outputIndex NOTIFY devicesChanged)
     Q_PROPERTY(bool running READ running NOTIFY runningChanged)
     Q_PROPERTY(QString status READ status NOTIFY statusChanged)
     // settings
@@ -53,6 +56,8 @@ public:
     QStringList outputDevices() const { return m_outputs; }
     int defaultInput() const { return m_defIn; }
     int defaultOutput() const { return m_defOut; }
+    int inputIndex() const { return m_in; }
+    int outputIndex() const { return m_out; }
     bool running() const { return m_running; }
     QString status() const { return m_status; }
     double amp() const { return m_amp; }

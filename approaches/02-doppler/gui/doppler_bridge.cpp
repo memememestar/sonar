@@ -81,6 +81,7 @@ void Doppler::setDevices(int input, int output)
 {
     if (input == m_in && output == m_out) return;
     m_in = input; m_out = output;
+    emit devicesChanged();
     if (m_running && !m_simulate) m_restart.start();
 }
 
@@ -100,6 +101,7 @@ void Doppler::refreshDevices()
         m_outputs << QString::fromUtf8(sc_audio_playback_name(i));
         if (sc_audio_playback_is_default(i)) m_defOut = i;
     }
+    m_in = m_defIn; m_out = m_defOut;
     emit devicesChanged();
 }
 
@@ -107,7 +109,7 @@ void Doppler::start(int input, int output)
 {
     stop();
     m_restart.stop();
-    m_in = input; m_out = output;
+    if (input != m_in || output != m_out) { m_in = input; m_out = output; emit devicesChanged(); }
     if (m_simulate) {
         m_sr = 48000;
     } else {

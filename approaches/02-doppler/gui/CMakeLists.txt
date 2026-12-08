@@ -67,6 +67,19 @@ set_target_properties(DopplerScopeSwitch PROPERTIES
   MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
   MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}")
 
+# DopplerScope Dual: full and simple windows open at the same time, one shared detector and settings.
+qt_add_executable(DopplerScopeDual WIN32 MACOSX_BUNDLE main.cpp doppler_bridge.cpp doppler_bridge.h doppler_views.cpp doppler_views.h scope_style.h)
+qt_add_resources(DopplerScopeDual "qml_dual" PREFIX "/" FILES qml/Main.qml qml/Simple.qml)
+target_compile_definitions(DopplerScopeDual PRIVATE DOPPLER_DUAL)
+target_link_libraries(DopplerScopeDual PRIVATE dopcore Qt6::Quick Qt6::QuickControls2)
+set_target_properties(DopplerScopeDual PROPERTIES
+  OUTPUT_NAME "DopplerScope Dual"
+  MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/Info.plist.in"
+  MACOSX_BUNDLE_GUI_IDENTIFIER "local.hackathon.dopplerscope.dual"
+  MACOSX_BUNDLE_BUNDLE_NAME "DopplerScope Dual"
+  MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+  MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}")
+
 # Windows: copy the Qt DLLs and QML modules next to the .exe so it can be double-clicked
 if(WIN32)
   get_target_property(_qmake Qt6::qmake IMPORTED_LOCATION)

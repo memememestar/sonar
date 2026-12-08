@@ -3,7 +3,9 @@
 #include <QQmlContext>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QScreen>
 #include <QTimer>
+#include <algorithm>
 #include "doppler_bridge.h"
 #include "doppler_views.h"
 #ifdef DOPPLER_SWITCH
@@ -11,7 +13,8 @@
 #endif
 
 // The same program builds three apps: DopplerScope (full, qml/Main.qml), DopplerScope Simple (qml/Simple.qml)
-// and DopplerScope Switch (DOPPLER_SWITCH: both views, a button switches between them).
+// DopplerScope Switch (DOPPLER_SWITCH: both views, a button switches between them) and
+// DopplerScope Dual (DOPPLER_DUAL: both windows open at once, sharing one detector and its settings).
 #ifndef DOPPLER_QML
 #define DOPPLER_QML "qrc:/qml/Main.qml"
 #endif
@@ -40,6 +43,35 @@ int main(int argc, char *argv[])
     engine.load(QUrl(QStringLiteral("qrc:/qml/Simple.qml")));
     if (engine.rootObjects().size() < 2) return 1;
     switcher.setWindows(qobject_cast<QQuickWindow *>(engine.rootObjects().at(0)), qobject_cast<QQuickWindow *>(engine.rootObjects().at(1)));
+#elif defined(DOPPLER_DUAL)
+    // both windows at once, one detector: the full view for us, the simple view for the judges
+    // (on the second screen, maximized, if there is one; otherwise to the right of the full view)
+    engine.load(QUrl(QStringLiteral("qrc:/qml/Main.qml")));
+    engine.load(QUrl(QStringLiteral("qrc:/qml/Simple.qml")));
+    if (engine.rootObjects().size() < 2) return 1;
+    {
+        auto *full = qobject_cast<QQuickWindow *>(engine.rootObjects().at(0));
+        auto *simple = qobject_cast<QQuickWindow *>(engine.rootObjects().at(1));
+        const auto screens = QGuiApplication::screens();
+        if (full && simple && screens.size() > 1) {
+            QScreen *second = screens.at(1) == full->screen() ? screens.at(0) : screens.at(1);
+            simple->setScreen(second);
+            simple->setGeometry(second->availableGeometry().adjusted(40, 40, -40, -40));
+            simple->showMaximized();
+        } else if (full && simple) {
+            // one screen: side by side if both fit at their minimum widths, otherwise the simple
+            // window sits on top, shifted right, so both title bars stay reachable
+            const QRect a = full->screen()->availableGeometry();
+            const int need = full->minimumWidth() + simple->minimumWidth() + 8;
+            if (a.width() >= need) {
+                const int wf = std::max(full->minimumWidth(), a.width() - simple->minimumWidth() - 8 - (a.width() - need) / 2);
+                full->setGeometry(a.x(), a.y() + 30, wf, a.height() - 60);
+                simple->setGeometry(a.x() + wf + 8, a.y() + 30, a.width() - wf - 8, a.height() - 60);
+            } else {
+                simple->setPosition(a.x() + std::max(0, a.width() - simple->width()), a.y() + 60);
+            }
+        }
+    }
 #else
     engine.load(QUrl(QStringLiteral(DOPPLER_QML)));
     if (engine.rootObjects().isEmpty()) return 1;
@@ -54,6 +86,13 @@ int main(int argc, char *argv[])
         QTimer::singleShot(1500, &app, [&] {
             auto *w = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
             if (w) w->grabWindow().save(shot);
+#ifdef DOPPLER_DUAL
+            if (auto *s2 = qobject_cast<QQuickWindow *>(engine.rootObjects().at(1))) {
+                QString shot2 = shot; shot2.replace(QStringLiteral(".png"), QStringLiteral("-simple.png"));
+                s2->grabWindow().save(shot2);
+                qInfo("dual: full visible=%d simple visible=%d", w->isVisible(), s2->isVisible());
+            }
+#endif
 #ifdef DOPPLER_SWITCH
             // also check the switch: flip to the simple view and save it as <shot>-simple.png
             switcher.toggle();

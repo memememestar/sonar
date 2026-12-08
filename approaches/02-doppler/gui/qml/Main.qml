@@ -52,9 +52,9 @@ ApplicationWindow {
             Layout.fillWidth: true
             spacing: 8
             Hint { text: "Mic"; tip: "Microphone that listens for the echo." }
-            ComboBox { id: inBox; Layout.preferredWidth: 250; model: doppler.inputDevices; currentIndex: doppler.defaultInput; onActivated: doppler.setDevices(inBox.currentIndex, outBox.currentIndex) }
+            ComboBox { id: inBox; Layout.preferredWidth: 250; model: doppler.inputDevices; currentIndex: doppler.inputIndex; onActivated: doppler.setDevices(inBox.currentIndex, outBox.currentIndex) }
             Hint { text: "Speaker"; tip: "Plays the steady tone. Point it at the area you want to watch." }
-            ComboBox { id: outBox; Layout.preferredWidth: 250; model: doppler.outputDevices; currentIndex: doppler.defaultOutput; onActivated: doppler.setDevices(inBox.currentIndex, outBox.currentIndex) }
+            ComboBox { id: outBox; Layout.preferredWidth: 250; model: doppler.outputDevices; currentIndex: doppler.outputIndex; onActivated: doppler.setDevices(inBox.currentIndex, outBox.currentIndex) }
             Button { text: "Refresh"; enabled: !doppler.running; onClicked: doppler.refreshDevices() }
             Item { Layout.fillWidth: true }
             CheckBox {
@@ -84,7 +84,7 @@ ApplicationWindow {
             Button {
                 text: doppler.running ? "Stop" : "Start"
                 highlighted: !doppler.running
-                onClicked: doppler.running ? doppler.stop() : doppler.start(inBox.currentIndex, outBox.currentIndex)
+                onClicked: doppler.running ? doppler.stop() : doppler.start(doppler.inputIndex, doppler.outputIndex)
             }
         }
 
