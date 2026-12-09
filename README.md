@@ -6,7 +6,6 @@
 <img alt="C11" src="https://img.shields.io/badge/core-C11-blue">
 <img alt="Qt 6 / QML" src="https://img.shields.io/badge/UI-Qt%206%20%2F%20QML-41cd52">
 <img alt="macOS | Windows | Linux" src="https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey">
-<img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green">
 </p>
 
 **BOOMBER** is a hackathon project (Lev Tech, December 2026; challenge set by Elbit Systems: *"acoustic sensing through walls"*).
@@ -121,4 +120,4 @@ Development was done with AI coding agents (Claude) as pair programmers; design 
 
 ## License
 
-[MIT](LICENSE)
+Copyright © 2026 Meir Weinstadt and the BOOMBER team. All rights reserved. The code is shared for viewing; please ask before reusing it.
