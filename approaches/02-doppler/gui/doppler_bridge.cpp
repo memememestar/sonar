@@ -13,6 +13,13 @@ Doppler::Doppler(QObject *parent) : QObject(parent)
     refreshDevices();
     m_timer.setInterval(30);
     connect(&m_timer, &QTimer::timeout, this, &Doppler::tick);
+    m_restart.setSingleShot(true);
+    m_restart.setInterval(300);   // wait for the user to finish typing / dragging
+    connect(&m_restart, &QTimer::timeout, this, [this] {
+        if (!m_running) return;
+        start(m_in, m_out);
+        if (m_running) setStatus(QStringLiteral("Settings changed, restarted: ") + m_status);
+    });
     waterfall = QImage(kHist, kRows, QImage::Format_RGB32);
     waterfall.fill(Qt::black);
     if (m_status.isEmpty()) setStatus(QStringLiteral("Pick a mic and speaker and press Start, or tick Simulate to try it without hardware."));
@@ -38,6 +45,46 @@ void Doppler::setAmp(double a)
     emit settingsChanged();
 }
 
+void Doppler::restartSoon()
+{
+    if (m_running) m_restart.start();
+}
+
+void Doppler::setTone(double f)
+{
+    if (f == m_f0) return;
+    m_f0 = f;
+    emit settingsChanged();
+    restartSoon();
+}
+
+void Doppler::setDetectDb(double d)
+{
+    if (d == m_detectDb) return;
+    m_detectDb = d;
+    emit settingsChanged();
+    restartSoon();
+}
+
+void Doppler::setSimulate(bool s)
+{
+    if (s == m_simulate) return;
+    // stop with the old mode (it decides whether real audio has to be shut down), then switch
+    const bool wasRunning = m_running;
+    if (wasRunning) stop();
+    m_simulate = s;
+    emit settingsChanged();
+    if (wasRunning) start(m_in, m_out);
+}
+
+void Doppler::setDevices(int input, int output)
+{
+    if (input == m_in && output == m_out) return;
+    m_in = input; m_out = output;
+    emit devicesChanged();
+    if (m_running && !m_simulate) m_restart.start();
+}
+
 void Doppler::refreshDevices()
 {
     sc_audio_refresh_devices();
@@ -54,12 +101,15 @@ void Doppler::refreshDevices()
         m_outputs << QString::fromUtf8(sc_audio_playback_name(i));
         if (sc_audio_playback_is_default(i)) m_defOut = i;
     }
+    m_in = m_defIn; m_out = m_defOut;
     emit devicesChanged();
 }
 
 void Doppler::start(int input, int output)
 {
     stop();
+    m_restart.stop();
+    if (input != m_in || output != m_out) { m_in = input; m_out = output; emit devicesChanged(); }
     if (m_simulate) {
         m_sr = 48000;
     } else {
@@ -103,6 +153,7 @@ void Doppler::start(int input, int output)
 void Doppler::stop()
 {
     m_timer.stop();
+    m_restart.stop();
     if (m_running && !m_simulate) { sc_audio_tone(0, 0); sc_audio_stop(); }
     if (m_running) { m_running = false; emit runningChanged(); setStatus(QStringLiteral("Stopped.")); }
     if (m_d) { sc_doppler_destroy(m_d); m_d = nullptr; }
