@@ -20,9 +20,9 @@ The engine is **DopplerScope**: real-time DSP written in plain C, with a Qt/QML 
 
 ![Live demo setup at the hackathon](docs/images/demo_setup.jpg)
 
-| Judges' view (DopplerScope Simple) | Multi-phone simulator (DopplerSim, WebAssembly) |
-|---|---|
-| ![Simple view](docs/images/dopplerscope_simple.png) | ![DopplerSim](docs/images/dopplersim.png) |
+**Judges' view (DopplerScope Simple):** one big direction arrow and the speed, for a non-technical audience.
+
+<p align="center"><img src="docs/images/dopplerscope_simple.png" alt="DopplerScope Simple" width="640"></p>
 
 Pitch deck (Hebrew): [docs/presentation/BOOMBER_pitch_he.pdf](docs/presentation/BOOMBER_pitch_he.pdf)
 
@@ -52,16 +52,15 @@ Speed resolution is 0.09 m/s. Full derivation and parameters: [approaches/02-dop
 * **DopplerScope desktop app** (Qt 6 / QML, C++ bridge): live speed waterfall, detected-speed trace and Doppler spectrum, plus a **Simulate** mode with a "pretend person" so it can be demonstrated anywhere.
 * **Three front ends on one engine**: *Full* (engineer view), *Simple* (big TOWARD / AWAY arrow and speed for a non-technical audience), *Dual* (both windows at once on two screens, one shared detector). Settings change live while running.
 * **Command-line tool** `doppler`: live, from WAV, or synthetic, with CSV logging for experiments.
-* **Multi-sensor extension** (`dopmulti`, `dopsim`): several unsynchronised phones are aligned afterwards by a hand clap; two speakers on different tones give a bistatic estimate of walking direction and rough position. The same C engine is compiled to **WebAssembly** for a browser simulator that runs offline.
 * **Cross-platform builds**: CMake everywhere, GitHub Actions CI for Windows, unit tests runnable with `ctest`.
 
 ## Status: what was actually tested
 
-I want to be precise about this:
-
-* **Simulation and unit tests:** the DSP is verified against synthetic signals (`ctest` in each approach folder): known speeds and directions are recovered within the 0.09 m/s resolution.
-* **Live hardware:** the apps run live on a MacBook Air with its built-in speaker and microphone, and were used for the hackathon's live demo.
-* **Not proven:** reliable detection *through* real walls in arbitrary buildings. The simulator does not model room reverberation, building vibration or the microphone's own processing, so real-world range is lower than the simulated numbers. The multi-phone mode was validated in simulation only.
+* **Unit tests:** the DSP is verified against synthetic signals (`ctest` in each approach folder): known speeds and directions are recovered within the 0.09 m/s resolution.
+* **Real-world tests:** we tested DopplerScope thoroughly on real hardware (a MacBook Air and the demo rig in the photo above), including through a wall. It generally gave true readings of motion, direction and speed.
+* **Through a barrier:** with a cork board placed in front of the speakers and the microphone, the readings stayed good.
+* **With noise:** while Hanukkah songs were playing in the room, it still mostly filtered out the noise and gave a good reading.
+* **Limits:** the settings (volume and sensitivity) need recalibrating from time to time for new rooms and environments.
 
 This is a hackathon prototype, not a product.
 
@@ -93,7 +92,12 @@ The challenge suggested acoustic SAR imaging. Instead of betting on one idea, we
 | 3 | [Micro-motion / breathing](approaches/03-vitals/) | Phase of a reflected tone tracks sub-millimetre chest motion | VitalScope |
 | 4 | [Chirp ranging + SAR](approaches/04-sar/) | Matched-filter echo ranging, then back-projection into a top-down image | SARScope |
 
-Doppler won because it needs only one speaker and one mic, works at audible frequencies that pass through thin partitions, and gives an answer people understand (moving / toward / away / speed). The others were limited by hardware: laptop speakers cannot play 40–100 Hz, and breathing and imaging need far more signal than a wall lets through.
+Why Doppler:
+
+* **Room resonance** was not practical: it gave false readings even in a small room.
+* **Micro-motion / breathing** showed more noise than we wanted.
+* **SAR imaging** was too complicated for the time we had.
+* **Doppler** gave fairly good readings through a wall right from the start, with just one speaker and one microphone. So we bet on it and put most of our work into it, aiming for a strong live demo at the presentation.
 
 | ResonanceScope | VitalScope | SARScope |
 |---|---|---|
@@ -103,29 +107,26 @@ Doppler won because it needs only one speaker and one mic, works at audible freq
 
 | Path | Contents |
 |---|---|
-| [`approaches/02-doppler/`](approaches/02-doppler/) | **BOOMBER / DopplerScope**: C core (`src/`), Qt app (`gui/`), tests, multi-phone tools (`phones/`, `web-sim/`) |
+| [`approaches/02-doppler/`](approaches/02-doppler/) | **BOOMBER / DopplerScope**: C core (`src/`), Qt app (`gui/`), tests |
 | [`approaches/01-resonance/`](approaches/01-resonance/), [`03-vitals/`](approaches/03-vitals/), [`04-sar/`](approaches/04-sar/) | The other three approaches |
 | [`mac/`](mac/) | SoundScope: the original shared audio/DSP core (FFT, chirp, WAV, audio I/O) and analyzer app every approach reuses |
 | [`web/`](web/), [`tools/`](tools/), [`examples/`](examples/) | Browser version of the analyzer, offline Python analysis, sample recordings |
 | [`docs/`](docs/) | [How it works](docs/HOW_IT_WORKS.md), [architecture](docs/ARCHITECTURE.md), [setup](docs/SETUP.md), [the original SoundScope README](docs/SOUNDSCOPE.md) |
 
-## My role (Meir Weinstadt)
+## Team and roles
+
+Built in a five-person team: Meir Weinstadt, Eitan Halber, Mendel Darf, Leible Bar Natan, Chaim Shlomo Stauber.
+Development was done with AI coding agents (Claude) as pair programmers; design decisions, testing and the live demo were ours.
+
+### Meir Weinstadt
 
 I started the project without Claude Pro. In the preliminary discussion meetings, I told the team that I could lead the development using Claude and that they could count on me.
 
-Leibale and Eytan (the electro-optics students), who already had a basic knowledge of waves (mainly light waves), did the research. I took the four main paths they came up with and turned them into prototypes, which then became our product.
+Leible and Eitan (the electro-optics students), who already had a basic knowledge of waves (mainly light waves), did the research. I took the four main paths they came up with and turned them into prototypes, which then became our product.
 
-Along the way, I learned a ton about using AI to write apps and features, about working with Git, and about working in a team. I even understood the physics and the algorithms behind it (with some hand-waving).
+Along the way, I learned a ton about using AI to write apps and features, about working with Git, and about working in a team. I even understood the physics and the algorithms behind it (at least at an intuitive level).
 
 It was a ton of fun working on this project for those couple of days, and if you are reading this, I hope it will be like that at your company ;)
-
-With peace,<br>
-Meir Weinstadt
-
-## Team
-
-Built in a five-person team: Meir Weinstadt, Eytan Halber, Mendel Darf, Leibale Bar Natan, Chaim Shlomo Stauber.
-Development was done with AI coding agents (Claude) as pair programmers; design decisions, testing and the live demo were ours.
 
 ## License
 
