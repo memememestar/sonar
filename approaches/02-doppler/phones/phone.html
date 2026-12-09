@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sonar phone mic</title>
+<style>
+  body { font: 16px system-ui, sans-serif; margin: 0; padding: 16px; background: #0f1419; color: #e6e6e6; }
+  h1 { font-size: 20px; margin: 0 0 12px; }
+  label { display: block; margin: 10px 0 4px; color: #9aa5b1; font-size: 14px; }
+  input { width: 100%; box-sizing: border-box; font-size: 18px; padding: 10px; border-radius: 8px; border: 1px solid #334; background: #1b222b; color: #fff; }
+  .row { display: flex; gap: 10px; } .row > div { flex: 1; }
+  button { width: 100%; font-size: 20px; padding: 14px; margin-top: 16px; border: 0; border-radius: 10px; background: #2e7d32; color: #fff; }
+  button.stop { background: #b71c1c; }
+  .meter { height: 18px; background: #1b222b; border-radius: 9px; overflow: hidden; margin-top: 4px; }
+  .bar { height: 100%; width: 0; background: #42a5f5; transition: width .1s; }
+  .bar.tone { background: #ffb300; }
+  #status { margin-top: 14px; padding: 10px; border-radius: 8px; background: #1b222b; font-size: 15px; }
+  .small { color: #9aa5b1; font-size: 13px; margin-top: 12px; line-height: 1.4; }
+</style>
+</head>
+<body>
+<h1>Sonar phone mic</h1>
+<div id="setup">
+  <label>Your name (used as the file name)</label>
+  <input id="name" placeholder="dana" autocomplete="off">
+  <div class="row">
+    <div><label>x along the wall (m)</label><input id="x" type="number" step="0.05" value="0"></div>
+    <div><label>y (our side is negative)</label><input id="y" type="number" step="0.05" value="-0.2"></div>
+  </div>
+</div>
+<button id="go">Start</button>
+<div id="status">Not streaming.</div>
+<label>Mic level</label><div class="meter"><div id="lvl" class="bar"></div></div>
+<div id="tones"></div>
+<div class="small">Keep this page open and the screen on. Put the phone down and don't touch it while recording.
+When everyone is streaming, someone claps once (and again before stopping).</div>
+
+<script>
+const CHUNK_S = 0.1;
+let ctx, stream, node, phoneId = 0, sent = 0, buf = [], bufN = 0, queue = [], sending = false, wake = null;
+let tones = [1500, 1800], running = false, rate = 48000, lastErr = '';
+const $ = id => document.getElementById(id);
+$('name').value = localStorage.getItem('name') || '';
+$('x').value = localStorage.getItem('x') || '0';
+$('y').value = localStorage.getItem('y') || '-0.2';
+
+fetch('/config').then(r => r.json()).then(c => { tones = c.tones; drawToneMeters(); }).catch(() => drawToneMeters());
+function drawToneMeters() {
+  $('tones').innerHTML = tones.map((t, i) =>
+    `<label>Tone ${t} Hz <span id="tdb${i}"></span></label><div class="meter"><div id="t${i}" class="bar tone"></div></div>`).join('');
+}
+function goertzelDb(x, fs, f) {           // level of one frequency in dBFS (sine amplitude)
+  const w = 2 * Math.PI * f / fs, c = 2 * Math.cos(w);
+  let s1 = 0, s2 = 0;
+  for (let i = 0; i < x.length; i++) { const s = x[i] + c * s1 - s2; s2 = s1; s1 = s; }
+  const p = s1 * s1 + s2 * s2 - c * s1 * s2;
+  return 20 * Math.log10(2 * Math.sqrt(Math.max(p, 1e-20)) / x.length);
+}
+const pct = db => Math.max(0, Math.min(100, (db + 90) / 90 * 100));
+
+async function start() {
+  const name = $('name').value.trim() || 'phone';
+  localStorage.setItem('name', name); localStorage.setItem('x', $('x').value); localStorage.setItem('y', $('y').value);
+  // the phone's own "voice" processing would remove our steady tone: turn all of it off
+  stream = await navigator.mediaDevices.getUserMedia({ audio: {
+    echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+  ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 });
+  await ctx.resume();
+  const src = `class Tap extends AudioWorkletProcessor {
+      process(inputs) { const c = inputs[0][0]; if (c) this.port.postMessage(c.slice(0)); return true; } }
+    registerProcessor('tap', Tap);`;
+  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([src], { type: 'application/javascript' })));
+  node = new AudioWorkletNode(ctx, 'tap');
+  ctx.createMediaStreamSource(stream).connect(node);
+  const r = await fetch('/start', { method: 'POST', body: JSON.stringify({
+    name, x: +$('x').value, y: +$('y').value, rate: ctx.sampleRate }) });
+  rate = ctx.sampleRate;
+  const j = await r.json(); phoneId = j.id; sent = 0; buf = []; bufN = 0;
+  const chunk = Math.round(CHUNK_S * ctx.sampleRate);
+  node.port.onmessage = e => {
+    buf.push(e.data); bufN += e.data.length;
+    if (bufN >= chunk) {
+      const x = new Float32Array(bufN); let o = 0;
+      for (const b of buf) { x.set(b, o); o += b.length; }
+      buf = []; bufN = 0;
+      onChunk(x);
+    }
+  };
+  running = true;
+  try { wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+  $('go').textContent = 'Stop'; $('go').className = 'stop';
+  $('status').textContent = `Streaming as "${j.name}" at ${ctx.sampleRate} Hz...`;
+  const track = stream.getAudioTracks()[0], st = track.getSettings ? track.getSettings() : {};
+  if (st.echoCancellation || st.noiseSuppression || st.autoGainControl)
+    $('status').textContent += ' Warning: this browser kept some voice processing on; the tone may be unstable.';
+}
+
+function onChunk(x) {
+  let s = 0; for (let i = 0; i < x.length; i++) s += x[i] * x[i];
+  const level = 10 * Math.log10(s / x.length + 1e-20);
+  $('lvl').style.width = pct(level) + '%';
+  const tdb = tones.map(f => goertzelDb(x, ctx.sampleRate, f));
+  tdb.forEach((d, i) => { const b = $('t' + i); if (b) { b.style.width = pct(d) + '%'; $('tdb' + i).textContent = d.toFixed(0) + ' dB'; } });
+  const pcm = new Int16Array(x.length);
+  for (let i = 0; i < x.length; i++) pcm[i] = Math.max(-32768, Math.min(32767, Math.round(x[i] * 32767)));
+  queue.push({ start: sent, pcm, level, tdb }); sent += x.length;
+  pump();
+}
+
+async function pump() {                   // one request at a time, in order; retries keep the sample position
+  if (sending) return; sending = true;
+  while (queue.length) {
+    const c = queue[0];
+    try {
+      const r = await fetch('/audio', { method: 'POST', body: c.pcm.buffer, headers: {
+        'X-Phone': phoneId, 'X-Start': c.start, 'X-Level': c.level.toFixed(1), 'X-Tones': JSON.stringify(c.tdb.map(d => +d.toFixed(1))) } });
+      if (!r.ok) throw new Error((await r.json()).error || r.status);
+      queue.shift(); lastErr = '';
+      $('status').textContent = `Streaming: ${(sent / ctx.sampleRate).toFixed(0)} s sent` + (queue.length > 5 ? `, ${queue.length} chunks waiting (slow Wi-Fi)` : '');
+    } catch (e) {
+      lastErr = String(e.message || e); $('status').textContent = 'Network problem, retrying: ' + lastErr;
+      await new Promise(r => setTimeout(r, 300));
+      if (!running && queue.length > 50) break;
+    }
+  }
+  sending = false;
+}
+
+async function stop() {
+  running = false;
+  if (node) node.port.onmessage = null;
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  if (ctx) await ctx.close();
+  await pump();
+  try { await fetch('/stop', { method: 'POST', body: JSON.stringify({ id: phoneId }) }); } catch (e) {}
+  if (wake) { wake.release(); wake = null; }
+  $('go').textContent = 'Start'; $('go').className = '';
+  $('status').textContent = `Stopped. ${(sent / rate).toFixed(0)} s sent.`;
+}
+
+$('go').onclick = () => (running ? stop() : start().catch(e => { $('status').textContent = 'Could not start: ' + e.message +
+  (window.isSecureContext ? '' : ' (this page must be opened over https, see the README)'); }));
+</script>
+</body>
+</html>

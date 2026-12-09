@@ -22,6 +22,14 @@ This is one of four separate approaches (resonance, CW Doppler, micro-motion, ch
 All DSP is in plain C (`src/sc_doppler.c`), reusing the FFT, WAV and audio code from the SoundScope core in `mac/core/` unchanged. No Qt needed.
 
 
+## Two microphones, and friends' phones
+
+* **Two mics live:** `doppler --mic X --mic2 Y` (two devices, e.g. Mac + iPhone) or `doppler --mic X --stereo`
+  (two channels of one stereo device, `--ch 1,2`). Each mic gets its own detector, printed as lines A and B;
+  `--rec` saves both as one stereo WAV, `doppler --wav file.wav --two` replays it.
+* **Several phones + two speakers, synced by a clap:** `dopmulti`. Gives walking direction and rough position.
+  See [README-multi.md](README-multi.md).
+
 ## Windowed app (DopplerScope)
 
 `gui/` holds **DopplerScope**, a Qt/QML app in the SoundScope style: device pickers, a **Simulate** mode that needs no hardware, and live plots. It uses the same C core as the command-line tool.
@@ -150,7 +158,9 @@ That last number is an upper bound. Real limits come from things the simulation 
 ```
 src/sc_doppler.[ch]   detector: mixer, decimation, clutter removal, Doppler FFT, detection
 src/sc_dopsim.[ch]    synthetic scene for tests and demos
-src/doppler_cli.c     terminal tool: live, --wav, --synth, --list
+src/doppler_cli.c     terminal tool: live, --wav, --synth, --list, two mics (--mic2 / --stereo / --two)
+src/sc_audio2.[ch]    two-microphone capture (one stereo device or two devices)
+src/sc_multi.c ...    several phones + speakers: see README-multi.md
 tests/test_doppler.c  ctest suite
 tools/doppler_plot.py independent Python analysis and plot
 ```

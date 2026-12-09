@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DopplerSim: through-wall motion with 2 phones and 2 speakers</title>
+<style>
+:root { --bg:#0e1116; --panel:#161b22; --line:#2a313c; --text:#e6edf3; --dim:#8b949e; --acc:#3fb950; --est:#58a6ff; --warn:#f0883e; --bad:#f85149; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+header { display:flex; align-items:center; gap:16px; padding:10px 16px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+header h1 { font-size:17px; margin:0; font-weight:600; }
+header .sub { color:var(--dim); font-size:13px; }
+#status { margin-left:auto; padding:6px 14px; border-radius:20px; font-weight:700; letter-spacing:.5px; background:#21262d; color:var(--dim); min-width:170px; text-align:center; }
+#status.on { background:rgba(63,185,80,.18); color:var(--acc); box-shadow:0 0 0 1px var(--acc) inset; }
+main { display:grid; grid-template-columns: minmax(420px, 1fr) 380px; gap:12px; padding:12px; }
+@media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+.card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; }
+#viewWrap { position:relative; padding:0; overflow:hidden; }
+#view { display:block; width:100%; height:auto; touch-action:none; cursor:crosshair; }
+#readout { position:absolute; left:12px; top:10px; font-size:15px; background:rgba(14,17,22,.75); padding:6px 10px; border-radius:8px; }
+#readout b { color:var(--est); }
+#hint { position:absolute; left:12px; bottom:10px; color:var(--dim); font-size:12px; background:rgba(14,17,22,.75); padding:4px 8px; border-radius:6px; }
+.side { display:flex; flex-direction:column; gap:12px; }
+.row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:6px 0; }
+label { color:var(--dim); font-size:12px; }
+select, button { background:#21262d; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 10px; font:inherit; }
+button:hover, select:hover { border-color:#3d4652; }
+button.primary { background:#238636; border-color:#2ea043; }
+.seg button.sel { background:#1f6feb; border-color:#388bfd; }
+input[type=range] { width:150px; accent-color:#1f6feb; }
+.val { font-variant-numeric:tabular-nums; min-width:70px; display:inline-block; }
+h2 { font-size:12px; text-transform:uppercase; letter-spacing:.8px; color:var(--dim); margin:0 0 8px; font-weight:600; }
+.pair { display:grid; grid-template-columns: 14px 1fr 84px; gap:8px; align-items:center; padding:5px 0; border-top:1px solid var(--line); cursor:pointer; }
+.pair:first-of-type { border-top:none; }
+.pair.sel .nm { color:var(--est); }
+.dot { width:12px; height:12px; border-radius:50%; background:#30363d; }
+.dot.on { background:var(--acc); box-shadow:0 0 6px var(--acc); }
+.nm { font-size:13px; }
+.bar { position:relative; height:10px; background:#0d1117; border-radius:5px; margin-top:4px; }
+.bar .fill { position:absolute; top:0; bottom:0; background:var(--est); border-radius:5px; }
+.bar .truth { position:absolute; top:-3px; bottom:-3px; width:2px; background:#c9d1d9; }
+.bar .mid { position:absolute; left:50%; top:0; bottom:0; width:1px; background:#30363d; }
+.num { font-variant-numeric:tabular-nums; text-align:right; font-size:12px; color:var(--dim); }
+#wf { width:100%; height:150px; display:block; border-radius:6px; background:#0d1117; }
+.score { display:grid; grid-template-columns: 1fr 1fr; gap:6px 12px; }
+.score div { font-size:12px; color:var(--dim); }
+.score b { display:block; font-size:18px; color:var(--text); font-variant-numeric:tabular-nums; }
+.what { color:var(--dim); font-size:12px; min-height:16px; }
+footer { color:var(--dim); font-size:12px; padding:0 16px 16px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>DopplerSim</h1>
+  <span class="sub">2 phones on the wall, 2 speakers on different tones, someone walking behind the wall. Simulated audio, real detector code.</span>
+  <div id="status">LOADING</div>
+</header>
+<main>
+  <div class="card" id="viewWrap">
+    <canvas id="view" width="1400" height="1000"></canvas>
+    <div id="readout">&nbsp;</div>
+    <div id="hint">Drag the person behind the wall. Drag a phone or speaker to move it.</div>
+  </div>
+  <div class="side">
+    <div class="card">
+      <h2>Mode</h2>
+      <div class="row seg"><button id="mDrag" class="sel">Drag the person</button><button id="mScen">Scenario</button></div>
+      <div class="row" id="scenRow" style="display:none">
+        <select id="scen"></select>
+        <button id="play" class="primary">Pause</button>
+        <button id="restart">Restart</button>
+        <select id="speed"><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option></select>
+      </div>
+      <div class="what" id="what"></div>
+    </div>
+    <div class="card">
+      <h2>Sensor pairs (speaker tone &rarr; phone)</h2>
+      <div id="pairs"></div>
+      <div class="row" style="margin-top:8px"><label>Doppler waterfall of the selected pair, speed &minus;3 &hellip; +3 m/s (+ = coming closer)</label></div>
+      <canvas id="wf" width="360" height="150"></canvas>
+    </div>
+    <div class="card">
+      <h2>Score of this run</h2>
+      <div class="score">
+        <div>Detected while walking<b id="sDet">-</b></div>
+        <div>False alarms while still<b id="sFa">-</b></div>
+        <div>Direction error (median)<b id="sHead">-</b></div>
+        <div>Position error (median)<b id="sPos">-</b></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Conditions</h2>
+      <div class="row"><label style="width:120px">Wall: echo level</label><input type="range" id="dbc" min="-75" max="-30" step="1" value="-45"><span class="val" id="dbcV"></span></div>
+      <div class="row"><label style="width:120px">Room noise</label><input type="range" id="noise" min="-90" max="-40" step="1" value="-70"><span class="val" id="noiseV"></span></div>
+      <div class="row"><label style="width:120px">Arm/leg swing</label><input type="range" id="limbs" min="0" max="1" step="0.05" value="0.4"><span class="val" id="limbsV"></span></div>
+      <div class="row"><label><input type="checkbox" id="truth" checked> Show the real person (turn off for the demo)</label></div>
+      <div class="row"><button id="resetDev">Reset device positions</button></div>
+    </div>
+  </div>
+</main>
+<footer>
+  Each speaker plays a steady tone; each phone hears both. Every (tone, phone) pair is one Doppler sensor that measures how fast the
+  path speaker &rarr; person &rarr; phone gets shorter. Four pairs at different places see four projections of the walk, which gives
+  direction, speed and a rough position. The detector, voting and solver are the same C code as the dopmulti tool, compiled to WebAssembly.
+  Assumes the phones are already synced by the clap.
+</footer>
+<script>
+"use strict";
+const WASM_B64 = "__WASM_BASE64__";
+let W, mem;
+const F64 = (ptr, n) => new Float64Array(mem.buffer, ptr, n);
+function cstr(ptr) { const b = new Uint8Array(mem.buffer, ptr); let n = 0; while (b[n]) n++; return new TextDecoder().decode(b.subarray(0, n)); }
+
+/* ---------- world <-> canvas ---------- */
+const cv = document.getElementById("view"), g = cv.getContext("2d");
+const X0 = -3.5, X1 = 3.5, Y0 = -2.6, Y1 = 5.2;
+const sx = x => (x - X0) / (X1 - X0) * cv.width;
+const sy = y => cv.height - (y - Y0) / (Y1 - Y0) * cv.height;
+const wx = px => X0 + px / cv.width * (X1 - X0);
+const wy = py => Y0 + (cv.height - py) / cv.height * (Y1 - Y0);
+const PX = cv.width / (X1 - X0);
+
+const DEF = { spk: [[-1.5, -1.2], [1.3, -1.5]], mic: [[-1.0, -0.05], [1.0, -0.05]], f0: [1500, 1900] };
+let dev = JSON.parse(JSON.stringify(DEF));
+const ST = { mode: "drag", scen: 0, playing: true, speed: 1, t: 0, person: { x: -1.5, y: 2.0 }, target: null,
+             trail: [], est: [], last: null, selPair: 0, dragDev: null, showTruth: true };
+
+function startEngine(keepScore) {
+  W.ml_cfg_reset();
+  W.ml_cfg_count(dev.spk.length, dev.mic.length);
+  dev.spk.forEach((p, i) => { W.ml_cfg_dev(1, i, p[0], p[1]); W.ml_cfg_tone(i, dev.f0[i]); });
+  dev.mic.forEach((p, i) => W.ml_cfg_dev(0, i, p[0], p[1]));
+  if (ST.mode === "scen") W.ml_cfg_scenario(ST.scen);
+  else { W.ml_cfg_num(0, +el("dbc").value); W.ml_cfg_num(1, +el("noise").value); }
+  if (ST.mode === "scen") { el("dbc").value = W.ml_cfg_get(0); el("noise").value = W.ml_cfg_get(1); }
+  W.ml_cfg_num(0, +el("dbc").value); W.ml_cfg_num(1, +el("noise").value); W.ml_cfg_num(2, +el("limbs").value);
+  W.ml_start();
+  ST.est = []; ST.last = null; wfRows = [];
+  showLabels();
+}
+const el = id => document.getElementById(id);
+
+/* ---------- people ---------- */
+function peopleAt(t) {
+  const out = [];
+  for (let i = 0; i < 3; i++) {
+    const p = F64(W.ml_scen_pos(ST.scen, i, t), 2);
+    out.push(p[0] < 1e8 ? { x: p[0], y: p[1] } : null);
+  }
+  return out;
+}
+
+/* ---------- main loop ---------- */
+let lastTs = 0, people = [];
+function tick(ts) {
+  const real = Math.min(0.1, (ts - (lastTs || ts)) / 1000); lastTs = ts;
+  let dt = real * ST.speed;
+  if (ST.mode === "scen" && !ST.playing) dt = 0;
+  if (dt > 0) {
+    if (ST.mode === "scen") {
+      const T = W.ml_scen_seconds(ST.scen);
+      if (ST.t + dt > T) { ST.t = 0; ST.trail = []; startEngine(); }
+      people = peopleAt(ST.t + dt);
+    } else {
+      const p = ST.person;
+      if (ST.target) {
+        const dx = ST.target.x - p.x, dy = ST.target.y - p.y, d = Math.hypot(dx, dy), vmax = 1.4;
+        if (d > 0.02) { const s = Math.min(d, vmax * dt) / d; p.x += dx * s; p.y += dy * s; }
+      }
+      people = [{ x: p.x, y: p.y }, null, null];
+    }
+    people.forEach((q, i) => W.ml_person(i, q ? q.x : 0, q ? q.y : 0, q ? 1 : 0));
+    const n = W.ml_step(dt);
+    ST.t += dt;
+    if (people[0]) { ST.trail.push([people[0].x, people[0].y]); if (ST.trail.length > 600) ST.trail.shift(); }
+    const S = W.ml_stride(), fr = F64(W.ml_frames(), n * S);
+    for (let k = 0; k < n; k++) {
+      const o = fr.subarray(k * S, (k + 1) * S);
+      ST.last = Array.from(o);
+      if (o[3]) { ST.est.push([o[4], o[5], o[6], o[7], performance.now()]); if (ST.est.length > 40) ST.est.shift(); }
+      pushWaterfall();
+    }
+    if (n) updatePanel();
+  }
+  draw();
+  requestAnimationFrame(tick);
+}
+
+/* ---------- drawing ---------- */
+function draw() {
+  g.clearRect(0, 0, cv.width, cv.height);
+  // rooms
+  g.fillStyle = "#11161d"; g.fillRect(0, sy(0), cv.width, cv.height - sy(0));
+  g.fillStyle = "#0e1116"; g.fillRect(0, 0, cv.width, sy(0));
+  // grid
+  g.strokeStyle = "#1b222c"; g.lineWidth = 1;
+  for (let x = Math.ceil(X0); x <= X1; x++) { g.beginPath(); g.moveTo(sx(x), 0); g.lineTo(sx(x), cv.height); g.stroke(); }
+  for (let y = Math.ceil(Y0); y <= Y1; y++) { g.beginPath(); g.moveTo(0, sy(y)); g.lineTo(cv.width, sy(y)); g.stroke(); }
+  // wall
+  g.fillStyle = "#6e7681"; g.fillRect(0, sy(0.12), cv.width, sy(0) - sy(0.12));
+  g.fillStyle = "#8b949e"; g.font = "22px sans-serif";
+  g.fillText("BEHIND THE WALL (can't see)", 16, sy(0.12) - 14);
+  g.fillText("OUR ROOM", 16, sy(0) + 30);
+  g.fillText("1 m grid", cv.width - 110, cv.height - 14);
+  // search area of the solver
+  g.strokeStyle = "rgba(88,166,255,.15)"; g.setLineDash([8, 8]); g.strokeRect(sx(-3), sy(5), 6 * PX, 4.7 * PX); g.setLineDash([]);
+
+  const L = ST.last;
+  // lines from devices to the estimate
+  if (L && L[2] && L[3]) {
+    g.strokeStyle = "rgba(88,166,255,.18)"; g.lineWidth = 2;
+    [...dev.spk, ...dev.mic].forEach(d => { g.beginPath(); g.moveTo(sx(d[0]), sy(d[1])); g.lineTo(sx(L[4]), sy(L[5])); g.stroke(); });
+  }
+  // truth
+  if (ST.showTruth) {
+    g.strokeStyle = "rgba(201,209,217,.35)"; g.lineWidth = 3; g.beginPath();
+    ST.trail.forEach((p, i) => i ? g.lineTo(sx(p[0]), sy(p[1])) : g.moveTo(sx(p[0]), sy(p[1]))); g.stroke();
+    people.forEach((q, i) => { if (q) person(q.x, q.y, i ? "#d29922" : "#c9d1d9"); });
+  } else if (ST.mode === "drag" && people[0]) {
+    g.strokeStyle = "rgba(201,209,217,.25)"; g.beginPath(); g.arc(sx(people[0].x), sy(people[0].y), 10, 0, 7); g.stroke();
+  }
+  // estimate trail + arrow
+  const now = performance.now();
+  ST.est.forEach((e, i) => {
+    const a = Math.max(0, 1 - (now - e[4]) / 3000);
+    g.fillStyle = `rgba(88,166,255,${0.5 * a})`; g.beginPath(); g.arc(sx(e[0]), sy(e[1]), 7, 0, 7); g.fill();
+  });
+  if (L && L[2] && L[3]) {
+    const x = L[4], y = L[5], vx = L[6], vy = L[7];
+    g.fillStyle = "#58a6ff"; g.beginPath(); g.arc(sx(x), sy(y), 16, 0, 7); g.fill();
+    arrow(x, y, x + vx * 1.2, y + vy * 1.2, "#58a6ff");
+  }
+  // devices
+  dev.spk.forEach((p, i) => speaker(p[0], p[1], `JBL ${i + 1} · ${dev.f0[i]} Hz`, i));
+  dev.mic.forEach((p, i) => phone(p[0], p[1], `Phone ${i + 1}`));
+}
+function person(x, y, col) {
+  g.fillStyle = col; g.beginPath(); g.arc(sx(x), sy(y), 13, 0, 7); g.fill();
+  g.strokeStyle = "#0e1116"; g.lineWidth = 3; g.stroke();
+}
+function arrow(x0, y0, x1, y1, col) {
+  const a = sx(x0), b = sy(y0), c = sx(x1), d = sy(y1), ang = Math.atan2(d - b, c - a);
+  if (Math.hypot(c - a, d - b) < 8) return;
+  g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 6;
+  g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke();
+  g.beginPath(); g.moveTo(c + 6 * Math.cos(ang), d + 6 * Math.sin(ang));
+  g.lineTo(c - 22 * Math.cos(ang - 0.5), d - 22 * Math.sin(ang - 0.5));
+  g.lineTo(c - 22 * Math.cos(ang + 0.5), d - 22 * Math.sin(ang + 0.5)); g.fill();
+}
+const SPK_COL = ["#f0883e", "#db61a2", "#a371f7", "#3fb950"];
+function speaker(x, y, label, i) {
+  const a = sx(x), b = sy(y);
+  g.fillStyle = SPK_COL[i]; g.beginPath(); g.roundRect(a - 18, b - 13, 36, 26, 6); g.fill();
+  g.strokeStyle = SPK_COL[i]; g.lineWidth = 2;
+  for (let r = 1; r <= 2; r++) { g.beginPath(); g.arc(a, b, 18 + r * 10, -Math.PI * 0.8, -Math.PI * 0.2); g.stroke(); }
+  g.fillStyle = "#e6edf3"; g.font = "20px sans-serif"; g.fillText(label, a - 60, b + 38);
+}
+function phone(x, y, label) {
+  const a = sx(x), b = sy(y);
+  g.fillStyle = "#e6edf3"; g.beginPath(); g.roundRect(a - 10, b - 18, 20, 36, 4); g.fill();
+  g.fillStyle = "#0e1116"; g.fillRect(a - 6, b - 13, 12, 22);
+  g.fillStyle = "#e6edf3"; g.font = "20px sans-serif"; g.fillText(label, a - 30, b + 42);
+}
+
+/* ---------- side panel ---------- */
+function showLabels() {
+  const box = el("pairs"); box.innerHTML = "";
+  dev.spk.forEach((s, si) => dev.mic.forEach((m, mi) => {
+    const k = si * dev.mic.length + mi;
+    const d = document.createElement("div"); d.className = "pair" + (k === ST.selPair ? " sel" : "");
+    d.innerHTML = `<div class="dot" id="pd${k}"></div><div><div class="nm">JBL ${si + 1} (${dev.f0[si]} Hz) &rarr; Phone ${mi + 1}</div>
+      <div class="bar"><div class="mid"></div><div class="fill" id="pf${k}"></div><div class="truth" id="pt${k}"></div></div></div>
+      <div class="num" id="pn${k}">-</div>`;
+    d.onclick = () => { ST.selPair = k; wfRows = []; showLabels(); };
+    box.appendChild(d);
+  }));
+}
+function updatePanel() {
+  const L = ST.last; if (!L) return;
+  const K = L[12], need = Math.max(2, Math.ceil(K / 2));
+  const st = el("status");
+  st.textContent = L[2] ? `MOTION · ${L[1]}/${K} pairs` : `QUIET · ${L[1]}/${K} pairs`;
+  st.className = L[2] ? "on" : "";
+  const vmax = 2;
+  for (let k = 0; k < K; k++) {
+    const v = L[16 + k], snr = L[32 + k], mov = L[48 + k], vt = L[64 + k];
+    el("pd" + k).className = "dot" + (mov ? " on" : "");
+    const f = el("pf" + k), c = 50, w = Math.max(-50, Math.min(50, (mov ? v : 0) / vmax * 50));
+    f.style.left = (w < 0 ? c + w : c) + "%"; f.style.width = Math.abs(w) + "%";
+    el("pt" + k).style.left = `calc(${50 + Math.max(-50, Math.min(50, vt / vmax * 50))}% - 1px)`;
+    el("pt" + k).style.display = ST.showTruth && people[0] ? "" : "none";
+    el("pn" + k).textContent = mov ? `${v >= 0 ? "+" : ""}${v.toFixed(2)} m/s` : `${snr.toFixed(0)} dB`;
+  }
+  let txt = "";
+  if (L[2] && L[3]) {
+    const sp = Math.hypot(L[6], L[7]);
+    txt = `Someone is walking <b>${dirWord(L[6], L[7])}</b> at <b>${sp.toFixed(1)} m/s</b>, about <b>${L[5].toFixed(1)} m</b> behind the wall`;
+  } else if (L[2]) txt = "Motion behind the wall";
+  else txt = "Nobody moving";
+  el("readout").innerHTML = txt;
+  const s = F64(W.ml_score(), 4);
+  const f = (v, u, d) => isNaN(v) ? "-" : v.toFixed(d) + u;
+  el("sDet").textContent = f(s[0], " %", 0); el("sFa").textContent = f(s[1], " %", 0);
+  el("sHead").textContent = f(s[2], "°", 0); el("sPos").textContent = f(s[3], " m", 2);
+}
+function dirWord(vx, vy) {
+  const a = Math.atan2(vy, vx) * 180 / Math.PI;
+  const names = ["right, along the wall", "right and away", "away from the wall", "left and away", "left, along the wall",
+                 "left, toward the wall", "toward the wall", "right, toward the wall"];
+  return names[((Math.round(a / 45) % 8) + 8) % 8];
+}
+
+/* ---------- waterfall ---------- */
+const wf = el("wf"), wg = wf.getContext("2d"); let wfRows = [];
+function pushWaterfall() {
+  const p = W.ml_spectrum(ST.selPair); if (!p) return;
+  const n = W.ml_spec_n(), mpb = W.ml_spec_mps(), s = F64(p, n);
+  const half = Math.min(n / 2, Math.round(3 / mpb)), row = [];
+  for (let i = -half; i < half; i++) row.push(s[n / 2 + i]);
+  wfRows.push(row); if (wfRows.length > wf.height) wfRows.shift();
+  const img = wg.createImageData(wf.width, wf.height);
+  let mx = -1e9; row.forEach(v => { if (v > mx) mx = v; });
+  wfRows.forEach((r, yi) => {
+    const y = wf.height - wfRows.length + yi;
+    for (let x = 0; x < wf.width; x++) {
+      const v = r[Math.floor(x / wf.width * r.length)], z = Math.max(0, Math.min(1, (v - (mx - 45)) / 45));
+      const o = (y * wf.width + x) * 4;
+      img.data[o] = 255 * Math.min(1, z * 1.6 - 0.5 > 0 ? z * 1.6 - 0.5 : 0); img.data[o + 1] = 255 * Math.pow(z, 1.5);
+      img.data[o + 2] = 80 + 175 * z; img.data[o + 3] = 255;
+    }
+  });
+  wg.putImageData(img, 0, 0);
+  wg.strokeStyle = "rgba(255,255,255,.25)"; wg.beginPath(); wg.moveTo(wf.width / 2, 0); wg.lineTo(wf.width / 2, wf.height); wg.stroke();
+}
+
+/* ---------- input ---------- */
+function evPt(ev) { const r = cv.getBoundingClientRect(); return { x: wx((ev.clientX - r.left) / r.width * cv.width), y: wy((ev.clientY - r.top) / r.height * cv.height) }; }
+cv.addEventListener("pointerdown", ev => {
+  const p = evPt(ev); cv.setPointerCapture(ev.pointerId);
+  for (const kind of ["spk", "mic"]) dev[kind].forEach((d, i) => { if (Math.hypot(d[0] - p.x, d[1] - p.y) < 0.3) ST.dragDev = [kind, i]; });
+  if (!ST.dragDev && ST.mode === "drag") ST.target = { x: p.x, y: Math.max(-2.4, p.y) };
+});
+cv.addEventListener("pointermove", ev => {
+  const p = evPt(ev);
+  if (ST.dragDev) { const [k, i] = ST.dragDev; dev[k][i] = [Math.max(-3.4, Math.min(3.4, p.x)), Math.max(-2.5, Math.min(-0.05, p.y))]; }
+  else if (ST.target) ST.target = { x: Math.max(-3.4, Math.min(3.4, p.x)), y: Math.max(-2.4, Math.min(5.1, p.y)) };
+});
+const up = () => { if (ST.dragDev) { ST.dragDev = null; startEngine(); } ST.target = null; };
+cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+
+function setMode(m) {
+  ST.mode = m; el("mDrag").className = m === "drag" ? "sel" : ""; el("mScen").className = m === "scen" ? "sel" : "";
+  el("scenRow").style.display = m === "scen" ? "" : "none";
+  el("hint").textContent = m === "drag" ? "Drag the person behind the wall. Drag a phone or speaker to move it." : "Drag a phone or speaker to move it.";
+  ST.t = 0; ST.trail = [];
+  if (m === "drag") { el("dbc").value = -45; el("noise").value = -70; el("what").textContent = "Hold the mouse (or finger) where the person should walk to. Top speed 1.4 m/s."; }
+  else showWhat();
+  sliders(); startEngine();
+}
+function showWhat() { el("what").textContent = cstr(W.ml_scen_what(ST.scen)) + ` (${W.ml_scen_seconds(ST.scen)} s, loops)`; }
+function sliders() {
+  el("dbcV").textContent = el("dbc").value + " dBc"; el("noiseV").textContent = el("noise").value + " dBFS";
+  el("limbsV").textContent = (+el("limbs").value).toFixed(2);
+}
+["dbc", "noise", "limbs"].forEach(id => el(id).addEventListener("change", () => { sliders(); restartKeep(); }));
+["dbc", "noise", "limbs"].forEach(id => el(id).addEventListener("input", sliders));
+function restartKeep() {          /* conditions changed by hand: keep the mode, apply sliders */
+  W.ml_cfg_reset(); W.ml_cfg_count(dev.spk.length, dev.mic.length);
+  dev.spk.forEach((p, i) => { W.ml_cfg_dev(1, i, p[0], p[1]); W.ml_cfg_tone(i, dev.f0[i]); });
+  dev.mic.forEach((p, i) => W.ml_cfg_dev(0, i, p[0], p[1]));
+  W.ml_cfg_num(0, +el("dbc").value); W.ml_cfg_num(1, +el("noise").value); W.ml_cfg_num(2, +el("limbs").value);
+  W.ml_start(); ST.est = []; ST.last = null; wfRows = [];
+  if (ST.mode === "scen") { ST.t = 0; ST.trail = []; }
+}
+el("mDrag").onclick = () => setMode("drag");
+el("mScen").onclick = () => setMode("scen");
+el("scen").onchange = () => { ST.scen = +el("scen").value; showWhat(); ST.t = 0; ST.trail = []; startEngine(); sliders(); };
+el("play").onclick = () => { ST.playing = !ST.playing; el("play").textContent = ST.playing ? "Pause" : "Play"; };
+el("restart").onclick = () => { ST.t = 0; ST.trail = []; startEngine(); sliders(); };
+el("speed").onchange = () => { ST.speed = +el("speed").value; };
+el("truth").onchange = () => { ST.showTruth = el("truth").checked; };
+el("resetDev").onclick = () => { dev = JSON.parse(JSON.stringify(DEF)); startEngine(); };
+
+/* ---------- boot ---------- */
+(async () => {
+  const bytes = Uint8Array.from(atob(WASM_B64), c => c.charCodeAt(0));
+  const env = { pow: Math.pow, atan2: Math.atan2, exp: Math.exp, log10: Math.log10, log: Math.log };
+  const { instance } = await WebAssembly.instantiate(bytes, { env });
+  W = instance.exports; mem = W.memory;
+  for (let i = 0; i < W.ml_nscen(); i++) { const o = document.createElement("option"); o.value = i; o.textContent = cstr(W.ml_scen_name(i)); el("scen").appendChild(o); }
+  const q = new URLSearchParams(location.search);
+  if (q.has("truth")) { el("truth").checked = q.get("truth") !== "0"; ST.showTruth = el("truth").checked; }
+  if (q.has("scenario")) { ST.scen = +q.get("scenario"); el("scen").value = ST.scen; setMode("scen"); } else setMode("drag");
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
