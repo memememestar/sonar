@@ -109,13 +109,22 @@ Doppler won because it needs only one speaker and one mic, works at audible freq
 | [`web/`](web/), [`tools/`](tools/), [`examples/`](examples/) | Browser version of the analyzer, offline Python analysis, sample recordings |
 | [`docs/`](docs/) | [How it works](docs/HOW_IT_WORKS.md), [architecture](docs/ARCHITECTURE.md), [setup](docs/SETUP.md), [the original SoundScope README](docs/SOUNDSCOPE.md) |
 
-## My role
+## My role (Meir Weinstadt)
 
-<!-- TODO(Meir): 3-5 bullets in your own words: what you personally designed, wrote, tested and presented. -->
+I started the project without Claude Pro. In the preliminary discussion meetings, I told the team that I could lead the development using Claude and that they could count on me.
+
+Leibale and Eytan (the electro-optics students), who already had a basic knowledge of waves (mainly light waves), did the research. I took the four main paths they came up with and turned them into prototypes, which then became our product.
+
+Along the way, I learned a ton about using AI to write apps and features, about working with Git, and about working in a team. I even understood the physics and the algorithms behind it (with some hand-waving).
+
+It was a ton of fun working on this project for those couple of days, and if you are reading this, I hope it will be like that at your company ;)
+
+With peace,<br>
+Meir Weinstadt
 
 ## Team
 
-Built in a five-person team: Meir Weinstadt, Eitan Halber, Mendel Darf, Leible Bar Natan, Chaim Shlomo Stauber.
+Built in a five-person team: Meir Weinstadt, Eytan Halber, Mendel Darf, Leibale Bar Natan, Chaim Shlomo Stauber.
 Development was done with AI coding agents (Claude) as pair programmers; design decisions, testing and the live demo were ours.
 
 ## License
