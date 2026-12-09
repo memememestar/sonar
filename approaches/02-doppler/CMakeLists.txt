@@ -18,13 +18,13 @@ set(SC_CORE ${CMAKE_CURRENT_SOURCE_DIR}/../../mac/core)
 
 # DSP only (no audio hardware): used by the tests and the offline modes
 add_library(dopdsp STATIC
-  src/sc_doppler.c src/sc_dopsim.c
+  src/sc_doppler.c src/sc_dopsim.c src/sc_multi.c src/sc_msim.c src/sc_mrun.c src/sc_mlive.c
   ${SC_CORE}/sc_dsp.c ${SC_CORE}/sc_wav.c)
 target_include_directories(dopdsp PUBLIC src ${SC_CORE})
 
 # audio I/O from the shared core
-add_library(dopaudio STATIC ${SC_CORE}/sc_audio.c ${SC_CORE}/miniaudio_impl.c)
-target_include_directories(dopaudio PUBLIC ${SC_CORE})
+add_library(dopaudio STATIC src/sc_audio2.c ${SC_CORE}/sc_audio.c ${SC_CORE}/miniaudio_impl.c)
+target_include_directories(dopaudio PUBLIC src ${SC_CORE})
 set_source_files_properties(${SC_CORE}/miniaudio_impl.c PROPERTIES COMPILE_OPTIONS "-w")
 if(APPLE)
   target_link_libraries(dopaudio PUBLIC "-framework CoreFoundation" "-framework CoreAudio" "-framework AudioToolbox")
@@ -35,14 +35,30 @@ endif()
 
 if(NOT MSVC)
   target_link_libraries(dopdsp PUBLIC m)
-  set_source_files_properties(src/sc_doppler.c src/sc_dopsim.c src/doppler_cli.c tests/test_doppler.c
+  set_source_files_properties(src/sc_doppler.c src/sc_dopsim.c src/sc_audio2.c src/doppler_cli.c tests/test_doppler.c
+    src/sc_multi.c src/sc_msim.c src/sc_mrun.c src/dopmulti_cli.c tests/test_multi.c
+    src/sc_mlive.c src/dopsim_cli.c tests/test_mlive.c
     PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra")
 endif()
 
 add_executable(doppler src/doppler_cli.c)
 target_link_libraries(doppler PRIVATE dopdsp dopaudio)
 
+# several phones synced by a clap + several speaker tones (offline, no audio hardware)
+add_executable(dopmulti src/dopmulti_cli.c)
+target_link_libraries(dopmulti PRIVATE dopdsp)
+
+# live simulator on the scenario pack (same engine as web-sim/)
+add_executable(dopsim src/dopsim_cli.c)
+target_link_libraries(dopsim PRIVATE dopdsp)
+
 enable_testing()
 add_executable(test_doppler tests/test_doppler.c)
 target_link_libraries(test_doppler PRIVATE dopdsp)
 add_test(NAME doppler COMMAND test_doppler)
+add_executable(test_multi tests/test_multi.c)
+target_link_libraries(test_multi PRIVATE dopdsp)
+add_test(NAME multi COMMAND test_multi)
+add_executable(test_mlive tests/test_mlive.c)
+target_link_libraries(test_mlive PRIVATE dopdsp)
+add_test(NAME mlive COMMAND test_mlive)
